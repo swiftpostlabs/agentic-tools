@@ -2,19 +2,23 @@
 /**
  * List recent Claude Code sessions on this machine with the name each one should have.
  *
- * Reads the local transcripts under ~/.claude/projects and `claude agents --json --all`, then
- * prints one row per transcript: the proper name (the last name the user set), the name shown
- * now, whether a live process runs it, its claude.ai session id when live (from
- * ~/.claude/sessions), and the command that resumes it. Rows sharing a proper name and folder are marked so only one copy is kept.
+ * Scans every Claude Code profile in the home folder (~/.claude for the default one, and each
+ * ~/.claude-<name> with a projects/ folder; a symlinked profile counts once). For each profile it
+ * reads the transcripts under <profile>/projects and that profile's `claude agents --json --all`,
+ * then prints one row per transcript: the profile, the proper name (the last name the user set),
+ * the name shown now, whether a live process runs it, its claude.ai session id when live (from
+ * <profile>/sessions), and the command that resumes it under the same profile (`claude` for the
+ * default, `claude-<name>` for the others). Rows sharing a profile, proper name and folder are
+ * marked so only one copy is kept.
  *
  * Read-only: this script never resumes, renames, or deletes anything.
  *
- *     node find-sessions.mts [--days N] [--all] [--json] [--projects DIR] [--agents-json FILE]
+ *     node find-sessions.mts [--days N] [--all] [--json] [--profile NAME | --projects DIR] [--agents-json FILE]
  *
  * Unnamed transcripts with no live process (subagents, one-off runs) are hidden unless --all.
  *
  * Exit status: 0 on success, 2 on a usage or environment error, including when
- * `claude agents` can't be read, since every session would then look dead.
+ * `claude agents` can't be read for a profile, since every session would then look dead.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -31,7 +35,17 @@ type Agent = {
   state?: string;
 };
 
+/** A Claude Code config folder and the shell command that runs Claude Code on it. */
+export type Profile = {
+  /** Profile names that resolve to this folder, default first (e.g. `default/alt`). */
+  label: string;
+  dir: string;
+  /** `claude` for ~/.claude, `claude-<name>` otherwise: the user's alias for that profile. */
+  command: string;
+};
+
 type Row = {
+  profile: string;
   sessionId: string;
   shortId: string;
   cwd: string;
@@ -50,13 +64,15 @@ type Row = {
 
 type Records = Record<string, unknown>[];
 
-const usage = `Usage: node find-sessions.mts [--days N] [--all] [--json] [--projects DIR] [--agents-json FILE]
+const usage = `Usage: node find-sessions.mts [--days N] [--all] [--json] [--profile NAME | --projects DIR] [--agents-json FILE]
 
   --days N            Only transcripts modified in the last N days (default 3).
   --all               Also list unnamed transcripts with no live process.
   --json              Print rows as JSON instead of a table.
-  --projects DIR      Transcript root (default ~/.claude/projects).
-  --agents-json FILE  Read agents from FILE instead of running \`claude agents --json --all\`.
+  --profile NAME      Only this profile (\`default\` is ~/.claude). Default: every profile.
+  --projects DIR      Only this transcript root; its parent folder is the profile.
+  --agents-json FILE  Read agents from FILE instead of running \`claude agents --json --all\`
+                      (needs --profile or --projects).
   -h, --help          Show this help.`;
 
 const findString = (records: Records, key: string, last: boolean): string => {
@@ -110,12 +126,70 @@ const readTranscript = (file: string): Records => {
   return records;
 };
 
-const loadAgents = (agentsJson: string | undefined): Agent[] | undefined => {
+const defaultDir = (): string => path.join(os.homedir(), '.claude');
+
+// Folder name to profile name: .claude is `default`, .claude-<name> is <name>.
+const profileName = (dir: string): string => {
+  const base = path.basename(dir);
+  return base === '.claude' ? 'default' : base.replace(/^\.claude-/, '');
+};
+
+const profileFor = (dir: string, label = profileName(dir)): Profile => {
+  const name = profileName(dir);
+  return {
+    label,
+    dir,
+    command: name === 'default' ? 'claude' : `claude-${name}`,
+  };
+};
+
+/** Every ~/.claude and ~/.claude-<name> folder holding projects/, one entry per real folder. */
+export const findProfiles = (home: string = os.homedir()): Profile[] => {
+  const byRealDir = new Map<string, string[]>();
+  for (const entry of fs.readdirSync(home).sort()) {
+    if (!/^\.claude(-[\w.-]+)?$/.test(entry)) {
+      continue;
+    }
+    const dir = path.join(home, entry);
+    try {
+      if (!fs.statSync(path.join(dir, 'projects')).isDirectory()) {
+        continue;
+      }
+      const real = fs.realpathSync(dir);
+      byRealDir.set(real, [...(byRealDir.get(real) ?? []), dir]);
+    } catch {
+      // No projects/ folder: never used, or not a profile.
+    }
+  }
+  return [...byRealDir.entries()].map(([real, dirs]) => {
+    // Name it after the real folder; aliases (a symlinked profile) follow in the label.
+    const own =
+      dirs.find(
+        (d) => fs.realpathSync(d) === real && !fs.lstatSync(d).isSymbolicLink(),
+      ) ?? dirs[0];
+    const names = [own, ...dirs.filter((d) => d !== own)].map(profileName);
+    return profileFor(own, names.join('/'));
+  });
+};
+
+const loadAgents = (
+  agentsJson: string | undefined,
+  profile: Profile,
+): Agent[] | undefined => {
+  // Point `claude` at the profile; the default profile needs the variable unset, not set.
+  const env = { ...process.env };
+  if (profileName(profile.dir) === 'default') {
+    delete env.CLAUDE_CONFIG_DIR;
+  } else {
+    env.CLAUDE_CONFIG_DIR = profile.dir;
+  }
   const raw =
     agentsJson !== undefined ?
       fs.readFileSync(agentsJson, 'utf8')
-    : spawnSync('claude', ['agents', '--json', '--all'], { encoding: 'utf8' })
-        .stdout;
+    : spawnSync('claude', ['agents', '--json', '--all'], {
+        encoding: 'utf8',
+        env,
+      }).stdout;
   try {
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as Agent[]) : undefined;
@@ -164,6 +238,7 @@ export const buildRows = (
   projectsDir: string,
   days: number,
   agents: Agent[],
+  profile: Profile = profileFor(defaultDir()),
 ): Row[] => {
   const cutoff = Date.now() - days * 86_400_000;
   const rows: Row[] = [];
@@ -198,6 +273,7 @@ export const buildRows = (
         : agentName !== '' ? [agentName, 'agent-name' as const]
         : ['', 'none' as const];
       rows.push({
+        profile: profile.label,
         sessionId,
         shortId: sessionId.slice(0, 8),
         cwd,
@@ -213,7 +289,7 @@ export const buildRows = (
         copy: 'keep',
         resume:
           cwd === '' ? '' : (
-            `cd ${shellQuote(cwd)} && claude --bg --remote-control --resume ${shellQuote(sessionId)} </dev/null`
+            `cd ${shellQuote(cwd)} && ${profile.command} --bg --remote-control --resume ${shellQuote(sessionId)} </dev/null`
           ),
       });
     }
@@ -229,7 +305,7 @@ export const buildRows = (
     if (row.nameSource !== 'custom-title') {
       continue;
     }
-    const key = `${row.cwd}\n${row.properName}`;
+    const key = `${row.profile}\n${row.cwd}\n${row.properName}`;
     if (seen.has(key)) {
       row.copy = 'older-copy';
     }
@@ -243,10 +319,11 @@ const cell = (value: string): string =>
 
 const printTable = (rows: Row[]): void => {
   const lines = [
-    '| Short id | Proper name | Source | Shown now | Live | State | Copy | claude.ai id | Last activity (local) | Folder |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Profile | Short id | Proper name | Source | Shown now | Live | State | Copy | claude.ai id | Last activity (local) | Folder |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows.map((r) =>
       [
+        r.profile,
         r.shortId,
         cell(r.properName),
         r.nameSource,
@@ -274,10 +351,8 @@ const main = (argv: string[]): number => {
         days: { type: 'string', default: '3' },
         all: { type: 'boolean', default: false },
         json: { type: 'boolean', default: false },
-        projects: {
-          type: 'string',
-          default: path.join(os.homedir(), '.claude', 'projects'),
-        },
+        profile: { type: 'string' },
+        projects: { type: 'string' },
         'agents-json': { type: 'string' },
         help: { type: 'boolean', short: 'h', default: false },
       },
@@ -295,28 +370,64 @@ const main = (argv: string[]): number => {
     process.stderr.write(`--days must be a positive number\n${usage}\n`);
     return 2;
   }
-  if (!fs.existsSync(values.projects)) {
-    process.stderr.write(`no transcript folder at ${values.projects}\n`);
+  if (values.profile !== undefined && values.projects !== undefined) {
+    process.stderr.write(`use --profile or --projects, not both\n${usage}\n`);
     return 2;
   }
-  const agents = loadAgents(values['agents-json']);
-  if (agents === undefined) {
+  let profiles: Profile[];
+  if (values.projects !== undefined) {
+    if (!fs.existsSync(values.projects)) {
+      process.stderr.write(`no transcript folder at ${values.projects}\n`);
+      return 2;
+    }
+    profiles = [profileFor(path.dirname(path.resolve(values.projects)))];
+  } else {
+    const all = findProfiles();
+    profiles =
+      values.profile === undefined ?
+        all
+      : all.filter((p) =>
+          p.label.split('/').includes(values.profile as string),
+        );
+    if (profiles.length === 0) {
+      process.stderr.write(
+        values.profile === undefined ?
+          `no Claude Code profile with a projects folder in ${os.homedir()}\n`
+        : `no profile named ${values.profile}; found: ${all.map((p) => p.label).join(', ')}\n`,
+      );
+      return 2;
+    }
+  }
+  if (values['agents-json'] !== undefined && profiles.length > 1) {
     process.stderr.write(
-      'could not read `claude agents --json --all`, so live sessions are unknown\n',
+      `--agents-json needs --profile or --projects\n${usage}\n`,
     );
     return 2;
   }
-  const rows = buildRows(values.projects, days, agents).filter(
-    (r) => values.all || r.live || r.nameSource !== 'none',
-  );
-  const remoteIds = loadRemoteIds(
-    path.join(path.dirname(values.projects), 'sessions'),
-  );
-  for (const row of rows) {
-    if (row.live) {
-      row.remoteId = remoteIds.get(row.sessionId) ?? '';
+  const rows: Row[] = [];
+  for (const profile of profiles) {
+    const agents = loadAgents(values['agents-json'], profile);
+    if (agents === undefined) {
+      process.stderr.write(
+        `could not read \`claude agents --json --all\` for profile ${profile.label}, so live sessions are unknown\n`,
+      );
+      return 2;
+    }
+    const projectsDir = values.projects ?? path.join(profile.dir, 'projects');
+    const remoteIds = loadRemoteIds(
+      path.join(path.dirname(projectsDir), 'sessions'),
+    );
+    for (const row of buildRows(projectsDir, days, agents, profile)) {
+      if (!values.all && !row.live && row.nameSource === 'none') {
+        continue;
+      }
+      if (row.live) {
+        row.remoteId = remoteIds.get(row.sessionId) ?? '';
+      }
+      rows.push(row);
     }
   }
+  rows.sort((a, b) => b.mtimeMs - a.mtimeMs);
   if (values.json) {
     process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`);
   } else {

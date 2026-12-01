@@ -17,17 +17,21 @@ renames and group moves. Ask before resuming, renaming, or archiving anything.
 
 ## Steps
 
-1. Run `node <this skill's folder>/scripts/find-sessions.mts` (`--days 7` looks further back;
-   `--json` adds the resume command and each session's last reply). **Proper name** is the name
+1. Run `node <this skill's folder>/scripts/find-sessions.mts`. It covers every Claude Code profile
+   (`~/.claude` and each `~/.claude-<name>`); `--profile <name>` limits it to one, `--days 7`
+   looks further back, and `--json` adds the resume command and each session's last reply. **Proper name** is the name
    to restore, written exactly as the user set it, typos included. **Shown now** is the current
    name. `Live: yes` means it runs. `older-copy` means a newer or live session has the same name
-   in the same folder, so never resume it. If the script exits with an error, stop and report it.
+   in the same folder and profile, so never resume it. If the script exits with an error, stop and report it.
 2. Match each name in the user's screenshot to a row by **Shown now**, then **Proper name**. If
-   nothing matches, find the session by content: `grep -l 'phrase' ~/.claude/projects/*/*.jsonl`
+   nothing matches, find the session by content: `grep -l 'phrase' ~/.claude*/projects/*/*.jsonl`
    (the file name is the session id). When several rows match, use the `Copy: keep` one. If the
    proper name is `—`, ask the user.
 3. Resume rows with `Live: no` and `Copy: keep` that the user wants back, using the row's `resume`
-   command. If `resume` is empty, ask the user which folder the session ran in. Run the script
+   command, copied exactly: never retype the session id. It calls the profile's own command
+   (`claude-work`), a shell alias, so run it through an interactive shell started from a clean
+   environment, not one that inherits this session's variables:
+   `env -i HOME="$HOME" USER="$USER" PATH="$PATH" bash -ic '<resume>'`. If `resume` is empty, ask the user which folder the session ran in. Run the script
    again afterwards, so the resumed sessions show up live.
 4. Rename on claude.ai with the `set_session_title` tool, if you have it, passing the row's
    **claude.ai id**. Without the tool, or when the id is `—`, list the rename for the user.
@@ -44,6 +48,10 @@ renames and group moves. Ask before resuming, renaming, or archiving anything.
 ```
 
 ## Gotchas
+
+- A background session that fails or is stopped keeps its short id. Resuming that id again then
+  starts a copy under a new id (with the full conversation) instead of resuming in place, and
+  `claude agents` has no way to remove the stale entry. So get the id right the first time.
 
 - Each resume creates a new claude.ai session and leaves the old one "disconnected". Archive the
   old one, in the app, only once the new one is `connected`.

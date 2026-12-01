@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { buildRows } from './find-sessions.mts';
+import { buildRows, findProfiles } from './find-sessions.mts';
 
 const writeTranscript = (
   root: string,
@@ -52,5 +52,49 @@ describe('buildRows', () => {
     expect(old).toMatchObject({ live: false, copy: 'older-copy' });
     expect(old?.resume).toContain("cd '/home/me/my-project'");
     expect(old?.resume).toContain("--resume 'aaaaaaaa-old' ");
+  });
+
+  test('resumes under the profile the transcript belongs to', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'find-sessions-'));
+    created.push(root);
+    writeTranscript(
+      root,
+      'cccccccc-x',
+      [{ cwd: '/home/me/my-project' }, { customTitle: 'x' }],
+      1_000,
+    );
+    const [row] = buildRows(root, 1, [], {
+      label: 'work',
+      dir: '/home/me/.claude-work',
+      command: 'claude-work',
+    });
+    expect(row?.profile).toBe('work');
+    expect(row?.resume).toContain('&& claude-work --bg --remote-control');
+  });
+});
+
+describe('findProfiles', () => {
+  test('finds each profile with a projects folder once, naming symlinks as aliases', () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'find-profiles-'));
+    created.push(home);
+    fs.mkdirSync(path.join(home, '.claude', 'projects'), { recursive: true });
+    fs.mkdirSync(path.join(home, '.claude-work', 'projects'), {
+      recursive: true,
+    });
+    fs.mkdirSync(path.join(home, '.claude-unused'));
+    fs.symlinkSync(path.join(home, '.claude'), path.join(home, '.claude-alt'));
+    fs.writeFileSync(path.join(home, '.claude.json'), '{}');
+    expect(findProfiles(home)).toEqual([
+      {
+        label: 'default/alt',
+        dir: path.join(home, '.claude'),
+        command: 'claude',
+      },
+      {
+        label: 'work',
+        dir: path.join(home, '.claude-work'),
+        command: 'claude-work',
+      },
+    ]);
   });
 });
