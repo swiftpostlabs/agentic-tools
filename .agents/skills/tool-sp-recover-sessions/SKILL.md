@@ -37,7 +37,9 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
    Otherwise ask which machine it ran on.
 4. Resume rows with `Live: no` and `Copy: keep` that the user wants back, using the row's `resume`
    command, copied exactly: never retype the session id. It runs in the main folder with Remote
-   Control; never add `--bg`, which forces a git worktree. It calls the profile's own command
+   Control; never add `--bg`, which forces a git worktree. A live `--bg` session (its process
+   runs under `claude.exe --bg-pty-host`) is not a proper one either: stop it with the profile's
+   `<command> stop <id>`, then resume it like a dead one. It calls the profile's own command
    (`claude-work`), a shell alias or function, so launch it detached, with no visible window
    (closing one kills the session), from a clean environment that does not inherit this
    session's variables:
@@ -47,19 +49,24 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
      child processes, run that command from a scheduled task with `-LogonType Interactive` and
      an action of `conhost.exe --headless pwsh -EncodedCommand <base64>`: it starts in the
      desktop session, with no window. Set `-ExecutionTimeLimit 0`, or the task kills the
-     session after three days.
+     session after three days. A running task ignores a new start, so stop the task before
+     you restart its session. An SSH command line holds about 8 KB, so copy a longer script
+     over with `scp` and run it with `powershell -File`.
 
    For a Remote Control host per folder (`<command> rc`), launch it the same way, as
    `rc --spawn=same-dir --name '<name>'`: without `--spawn`, the first run asks for a spawn
    mode, which a hidden host waits on forever. Before you start one, list the running
    `claude.exe ... rc` processes and their children: a host with the same name may already
    run, and a host with no child session is stuck and should be stopped. A host in a folder the
-   profile has not trusted exits with "Workspace not trusted": trust is per profile, so check
-   that profile's own `.claude.json`.
+   profile has not trusted exits with "Workspace not trusted", and trust is per profile.
+   Either the user runs the profile's command once in that folder and accepts the prompt, or,
+   only when the user says they trust that folder, you set
+   `projects["C:/Users/<user>/Projects/<folder>"].hasTrustDialogAccepted` to `true` in that
+   profile's `.claude.json`. Back the file up first, change only that key, and never print the
+   file: it holds account details.
 
-   If `resume` is empty, ask the user which folder the session ran in. "Workspace not trusted"
-   means the user must run the profile's command once in that folder and accept the prompt. Run
-   the script again afterwards, so the resumed sessions show up live.
+   If `resume` is empty, ask the user which folder the session ran in. Run the script again
+   afterwards, so the resumed sessions show up live.
 5. Rename on claude.ai with the `set_session_title` tool, if you have it, passing the row's
    **claude.ai id**. Without the tool, or when the id is `—`, list the rename for the user.
 6. Pick each session's group from the user's screenshot of their groups. `State: done` means
@@ -76,10 +83,11 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
 
 ## Gotchas
 
-- A background session that fails or is stopped keeps its short id. Resuming that id again with
-  new flags starts a copy under a new id (with the full conversation) instead of resuming in
-  place, and `claude agents` has no way to remove the stale entry. Stop any copy with
-  `claude stop <id>`, and get the id right the first time.
+- A background session that fails keeps its short id. Resuming that id with new flags while it
+  is still listed can start a copy under a new id (with the full conversation), and
+  `claude agents` has no way to remove the stale entry. Stop it with `claude stop <id>` first:
+  the resume then continues in place, under the same id and claude.ai session (seen
+  2026-12-02). Stop any copy the same way.
 - Each resume creates a new claude.ai session and leaves the old one "disconnected". Archive the
   old one, in the app, only once the new one is `connected`. Two entries with one name usually
   means the user is looking at the dead one.
