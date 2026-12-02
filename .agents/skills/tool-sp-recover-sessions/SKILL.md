@@ -21,7 +21,10 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
    (`~/.claude` and each `~/.claude-<name>`); `--profile <name>` limits it to one, `--days 7`
    looks further back, and `--json` adds the resume command and each session's last reply. **Proper name** is the name
    to restore, written exactly as the user set it, typos included. **Shown now** is the current
-   name. `Live: yes` means it runs. `older-copy` means a newer or live session has the same name
+   name. `Live: yes` means it runs, and **Mode** says how: `rc` (spawned by a Remote Control
+   host), `remote-control` (resumed with that flag), `bg` (a `--bg` background session, which
+   runs in a git worktree), `desktop`, or `terminal`. The last table lists the running Remote
+   Control hosts with their spawn mode and session count. `older-copy` means a newer or live session has the same name
    in the same folder and profile, so never resume it. If the script exits with an error, stop and report it.
 2. Match each name the user gives to a row by **Shown now**, then **Proper name**, in the profile
    its `[<account>]` tag names. A similar name in another profile is a different session: report
@@ -35,38 +38,39 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
    resume it inside that distro (needs the account's login there), or copy `<id>.jsonl` and
    `<id>/` into the Windows profile's `projects/C--Users-...` folder and resume it there.
    Otherwise ask which machine it ran on.
-4. Resume rows with `Live: no` and `Copy: keep` that the user wants back, using the row's `resume`
-   command, copied exactly: never retype the session id. It runs in the main folder with Remote
-   Control; never add `--bg`, which forces a git worktree. A live `--bg` session (its process
-   runs under `claude.exe --bg-pty-host`) is not a proper one either: stop it with the profile's
-   `<command> stop <id>`, then resume it like a dead one. It calls the profile's own command
-   (`claude-work`), a shell alias or function, so launch it detached, with no visible window
-   (closing one kills the session), from a clean environment that does not inherit this
-   session's variables:
-   - Linux: `env -i HOME="$HOME" USER="$USER" PATH="$PATH" screen -dmS <name> bash -ic '<resume>'`.
-   - Windows: `Start-Process pwsh -WindowStyle Hidden -ArgumentList '-Command',"Remove-Item Env:CLAUDE_CONFIG_DIR,Env:CLAUDECODE,Env:CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue; Set-Location '<folder>'; <command> --resume <id> --remote-control '<name>'"`
-     (the functions live in `$PROFILE`, so don't pass `-NoProfile`). Over SSH, which ends its
-     child processes, run that command from a scheduled task with `-LogonType Interactive` and
-     an action of `conhost.exe --headless pwsh -EncodedCommand <base64>`: it starts in the
-     desktop session, with no window. Set `-ExecutionTimeLimit 0`, or the task kills the
-     session after three days. A running task ignores a new start, so stop the task before
-     you restart its session. An SSH command line holds about 8 KB, so copy a longer script
-     over with `scp` and run it with `powershell -File`.
+4. Bring sessions back as proper sessions: in the main folder, with Remote Control, never with
+   `--bg` (it forces a git worktree), and with no visible window (closing one kills the
+   session). Ask first, then go in this order:
+   1. **One Remote Control host per folder in use**, unless the hosts table already shows one
+      for that folder and profile: `<command> rc --spawn=same-dir --name '<project>[<account>/<machine>]'`.
+      Without `--spawn`, the first run asks for a spawn mode, which a hidden host waits on
+      forever. A host reattaches the sessions it ran before, so run the script again once the
+      hosts are up.
+   2. **Resume the rows still `Live: no` with `Copy: keep`**, using the row's `resume` command
+      copied exactly: never retype the session id.
+   3. **Convert `Mode: bg` rows**: stop each with `<command> stop <id>`, then resume it as in 2.
+      It continues in place, under the same id and claude.ai session.
 
-   For a Remote Control host per folder (`<command> rc`), launch it the same way, as
-   `rc --spawn=same-dir --name '<name>'`: without `--spawn`, the first run asks for a spawn
-   mode, which a hidden host waits on forever. Before you start one, list the running
-   `claude.exe ... rc` processes and their children: a host with the same name may already
-   run, and a host with no child session is stuck and should be stopped. A host in a folder the
-   profile has not trusted exits with "Workspace not trusted", and trust is per profile.
-   Either the user runs the profile's command once in that folder and accepts the prompt, or,
-   only when the user says they trust that folder, you set
-   `projects["C:/Users/<user>/Projects/<folder>"].hasTrustDialogAccepted` to `true` in that
-   profile's `.claude.json`. Back the file up first, change only that key, and never print the
-   file: it holds account details.
+   Each command uses the profile's own command (`claude-work`), a shell alias or function, so
+   launch it detached, from a clean environment that does not inherit this session's variables:
+   - Linux: `env -i HOME="$HOME" USER="$USER" PATH="$PATH" screen -dmS <name> bash -ic 'cd <folder> && <command> ...'`.
+   - Windows, on that machine: `Start-Process pwsh -WindowStyle Hidden -ArgumentList '-Command',"Remove-Item Env:CLAUDE_CONFIG_DIR,Env:CLAUDECODE,Env:CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue; Set-Location '<folder>'; <command> ..."`
+     (the functions live in `$PROFILE`, so don't pass `-NoProfile`).
+   - Windows over SSH, which ends its child processes: put that `-Command` text in a one-off
+     scheduled task with `-LogonType Interactive`, `-ExecutionTimeLimit 0` (or it stops after
+     three days) and the action `conhost.exe --headless pwsh -NoLogo -EncodedCommand <base64>`,
+     which runs in the desktop session with no window. Start it, check the session runs, then
+     delete the task: the session keeps running. An SSH command line holds about 8 KB, so copy
+     a longer script over with `scp` and run it with `powershell -File`.
 
-   If `resume` is empty, ask the user which folder the session ran in. Run the script again
-   afterwards, so the resumed sessions show up live.
+   Then run the script again. A host showing `0 (none)` sessions right after it started is
+   stuck on a prompt: stop it. A host in a folder the profile has not trusted exits with
+   "Workspace not trusted", and trust is per profile. Either the user runs the profile's command
+   once in that folder and accepts the prompt, or, only when the user says they trust that
+   folder, you set `projects["<folder, with forward slashes>"].hasTrustDialogAccepted` to `true`
+   in that profile's `.claude.json`. Back the file up first, change only that key, and never
+   print the file: it holds account details. If `resume` is empty, ask the user which folder the
+   session ran in.
 5. Rename on claude.ai with the `set_session_title` tool, if you have it, passing the row's
    **claude.ai id**. Without the tool, or when the id is `—`, list the rename for the user.
 6. Pick each session's group from the user's screenshot of their groups. `State: done` means
@@ -88,7 +92,8 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
   `claude agents` has no way to remove the stale entry. Stop it with `claude stop <id>` first:
   the resume then continues in place, under the same id and claude.ai session (seen
   2026-12-02). Stop any copy the same way.
-- Each resume creates a new claude.ai session and leaves the old one "disconnected". Archive the
+- Resuming a dead session usually creates a new claude.ai session and leaves the old one
+  "disconnected" (a stopped `bg` session is the exception, above). Archive the
   old one, in the app, only once the new one is `connected`. Two entries with one name usually
   means the user is looking at the dead one.
 - Names ending in "(recoer)", "(rcoer)", or similar are separate continuations, not duplicates.
