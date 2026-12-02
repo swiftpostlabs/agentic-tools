@@ -43,7 +43,19 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
    session's variables:
    - Linux: `env -i HOME="$HOME" USER="$USER" PATH="$PATH" screen -dmS <name> bash -ic '<resume>'`.
    - Windows: `Start-Process pwsh -WindowStyle Hidden -ArgumentList '-Command',"Remove-Item Env:CLAUDE_CONFIG_DIR,Env:CLAUDECODE,Env:CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue; Set-Location '<folder>'; <command> --resume <id> --remote-control '<name>'"`
-     (the functions live in `$PROFILE`, so don't pass `-NoProfile`).
+     (the functions live in `$PROFILE`, so don't pass `-NoProfile`). Over SSH, which ends its
+     child processes, run that command from a scheduled task with `-LogonType Interactive` and
+     an action of `conhost.exe --headless pwsh -EncodedCommand <base64>`: it starts in the
+     desktop session, with no window. Set `-ExecutionTimeLimit 0`, or the task kills the
+     session after three days.
+
+   For a Remote Control host per folder (`<command> rc`), launch it the same way, as
+   `rc --spawn=same-dir --name '<name>'`: without `--spawn`, the first run asks for a spawn
+   mode, which a hidden host waits on forever. Before you start one, list the running
+   `claude.exe ... rc` processes and their children: a host with the same name may already
+   run, and a host with no child session is stuck and should be stopped. A host in a folder the
+   profile has not trusted exits with "Workspace not trusted": trust is per profile, so check
+   that profile's own `.claude.json`.
 
    If `resume` is empty, ask the user which folder the session ran in. "Workspace not trusted"
    means the user must run the profile's command once in that folder and accept the prompt. Run
