@@ -3,7 +3,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { buildRows, findProfiles } from './find-sessions.mts';
+import {
+  buildRows,
+  findHosts,
+  findProfiles,
+  sessionMode,
+  type Proc,
+} from './find-sessions.mts';
 
 const writeTranscript = (
   root: string,
@@ -98,6 +104,64 @@ describe('findProfiles', () => {
         dir: path.join(home, '.claude-work'),
         command: 'claude-work',
       },
+    ]);
+  });
+});
+
+describe('sessionMode and findHosts', () => {
+  const exe = '"C:\\Users\\me\\.local\\bin\\claude.exe"';
+  const procs: Proc[] = [
+    {
+      pid: 10,
+      ppid: 1,
+      cmd: `${exe} rc --spawn=same-dir --name notes[work/desktop]`,
+    },
+    {
+      pid: 11,
+      ppid: 10,
+      cmd: `${exe} --print --sdk-url https://x --session-id cse_1`,
+    },
+    { pid: 20, ppid: 1, cmd: `${exe} rc --name "stuck[work/desktop]"` },
+    {
+      pid: 30,
+      ppid: 1,
+      cmd: `${exe} --bg-pty-host \\\\.\\pipe\\p 200 50 -- ${exe} --resume abc --remote-control`,
+    },
+    { pid: 31, ppid: 30, cmd: `${exe} --resume abc --remote-control` },
+    {
+      pid: 40,
+      ppid: 1,
+      cmd: `${exe} --resume def --remote-control 'my: task'`,
+    },
+    {
+      pid: 50,
+      ppid: 1,
+      cmd: 'claude --output-format stream-json --permission-prompt-tool=stdio',
+    },
+    { pid: 60, ppid: 1, cmd: 'claude' },
+    { pid: 70, ppid: 1, cmd: 'claude rc --name tools[work/laptop]: rc host' },
+    {
+      pid: 80,
+      ppid: 1,
+      cmd: 'claude rc --spawn same-dir --remote-control-session-name-prefix docs[home/laptop]',
+    },
+  ];
+
+  test('tells background, Remote Control, desktop and terminal sessions apart', () => {
+    expect(sessionMode(11, procs)).toBe('rc');
+    expect(sessionMode(31, procs)).toBe('bg');
+    expect(sessionMode(40, procs)).toBe('remote-control');
+    expect(sessionMode(50, procs)).toBe('desktop');
+    expect(sessionMode(60, procs)).toBe('terminal');
+    expect(sessionMode(99, procs)).toBe('');
+  });
+
+  test('lists Remote Control hosts and counts their sessions, ignoring the --remote-control flag', () => {
+    expect(findHosts(procs)).toEqual([
+      { pid: 10, name: 'notes[work/desktop]', spawn: 'same-dir', sessions: 1 },
+      { pid: 20, name: 'stuck[work/desktop]', spawn: '', sessions: 0 },
+      { pid: 70, name: 'tools[work/laptop]: rc host', spawn: '', sessions: 0 },
+      { pid: 80, name: 'docs[home/laptop]', spawn: 'same-dir', sessions: 0 },
     ]);
   });
 });

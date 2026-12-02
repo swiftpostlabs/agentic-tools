@@ -7,9 +7,11 @@
  * reads the transcripts under <profile>/projects and that profile's `claude agents --json --all`,
  * then prints one row per transcript: the profile, the proper name (the last name the user set),
  * the name shown now, whether a live process runs it, its claude.ai session id when live (from
- * <profile>/sessions), and the command that resumes it under the same profile (`claude` for the
- * default, `claude-<name>` for the others). Rows sharing a profile, proper name and folder are
- * marked so only one copy is kept.
+ * <profile>/sessions), how a live one runs (its mode, from the process list), and the command
+ * that resumes it under the same profile (`claude` for the default, `claude-<name>` for the
+ * others). Rows sharing a profile, proper name and folder are marked so only one copy is kept.
+ * The table ends with the running Remote Control hosts (`claude rc`) and how many sessions each
+ * has spawned: a host with none right after it started is stuck on a prompt.
  *
  * Read-only: this script never resumes, renames, or deletes anything.
  *
@@ -57,12 +59,31 @@ type Row = {
   lastActivity: string;
   mtimeMs: number;
   live: boolean;
+  mode: Mode;
   remoteId: string;
   copy: 'keep' | 'older-copy';
   resume: string;
 };
 
 type Records = Record<string, unknown>[];
+
+/** A running process: its id, its parent's id, and its command line. */
+export type Proc = { pid: number; ppid: number; cmd: string };
+
+/**
+ * How a live session runs: `bg` under a background host (`--bg`, forced into a worktree), `rc`
+ * spawned by a Remote Control host, `remote-control` a resumed session with --remote-control,
+ * `desktop` inside the Claude desktop app, `terminal` anything else. Empty when unknown.
+ */
+export type Mode = 'bg' | 'rc' | 'remote-control' | 'desktop' | 'terminal' | '';
+
+/** A running `claude rc` host, the sessions it has spawned, and its --spawn mode. */
+export type Host = {
+  pid: number;
+  name: string;
+  spawn: string;
+  sessions: number;
+};
 
 const usage = `Usage: node find-sessions.mts [--days N] [--all] [--json] [--profile NAME | --projects DIR] [--agents-json FILE]
 
@@ -225,6 +246,92 @@ const loadRemoteIds = (sessionsDir: string): Map<string, string> => {
   return ids;
 };
 
+/** Every process with its parent and command line, or [] when they can't be listed. */
+const listProcesses = (): Proc[] => {
+  if (process.platform === 'win32') {
+    const out = spawnSync(
+      'powershell',
+      [
+        '-NoProfile',
+        '-Command',
+        'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,CommandLine | ConvertTo-Json -Compress',
+      ],
+      { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
+    ).stdout;
+    try {
+      const parsed: unknown = JSON.parse(out);
+      const list = (Array.isArray(parsed) ? parsed : [parsed]) as {
+        ProcessId: number;
+        ParentProcessId: number;
+        CommandLine: string | null;
+      }[];
+      return list.map((p) => ({
+        pid: p.ProcessId,
+        ppid: p.ParentProcessId,
+        cmd: p.CommandLine ?? '',
+      }));
+    } catch {
+      return [];
+    }
+  }
+  const out = spawnSync('ps', ['-axww', '-o', 'pid=,ppid=,args='], {
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  }).stdout;
+  return (out ?? '').split('\n').flatMap((line) => {
+    const match = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line);
+    return match === null ?
+        []
+      : [{ pid: Number(match[1]), ppid: Number(match[2]), cmd: match[3] }];
+  });
+};
+
+// `claude rc` or `claude remote-control` as a subcommand, not the --remote-control flag.
+const RC_HOST =
+  /(?:^|[\\/"\s])claude(?:\.exe)?"?\s+(?:rc|remote-control)(?:\s|$)/i;
+
+// ps on Linux and macOS drops the quotes, so an unquoted value runs up to the next flag.
+const flagValue = (cmd: string, flag: string): string => {
+  const match = new RegExp(
+    `${flag}(?:=|\\s+)(?:"([^"]*)"|'([^']*)'|(.+?)(?=\\s+--|$))`,
+  ).exec(cmd);
+  return match === null ? '' : (match[1] ?? match[2] ?? match[3] ?? '');
+};
+
+/** How the session in process `pid` runs, judged from its and its parent's command lines. */
+export const sessionMode = (pid: number | undefined, procs: Proc[]): Mode => {
+  const self = procs.find((p) => p.pid === pid);
+  if (self === undefined) {
+    return '';
+  }
+  const parent = procs.find((p) => p.pid === self.ppid)?.cmd ?? '';
+  if (parent.includes('--bg-pty-host')) {
+    return 'bg';
+  }
+  if (self.cmd.includes('--sdk-url') && RC_HOST.test(parent)) {
+    return 'rc';
+  }
+  if (self.cmd.includes('--permission-prompt-tool')) {
+    return 'desktop';
+  }
+  return self.cmd.includes('--remote-control') ? 'remote-control' : 'terminal';
+};
+
+/** The running Remote Control hosts, each with the number of sessions it has spawned. */
+export const findHosts = (procs: Proc[]): Host[] =>
+  procs
+    .filter((p) => RC_HOST.test(p.cmd))
+    .map((p) => ({
+      pid: p.pid,
+      name:
+        flagValue(p.cmd, '--name') ||
+        flagValue(p.cmd, '--remote-control-session-name-prefix'),
+      spawn: flagValue(p.cmd, '--spawn'),
+      sessions: procs.filter(
+        (c) => c.ppid === p.pid && c.cmd.includes('--sdk-url'),
+      ).length,
+    }));
+
 const shellQuote = (value: string): string =>
   `'${value.replace(/'/g, `'\\''`)}'`;
 
@@ -285,6 +392,7 @@ export const buildRows = (
         lastActivity: localTime(mtimeMs),
         mtimeMs,
         live: liveAgent !== undefined,
+        mode: '',
         remoteId: '',
         copy: 'keep',
         resume:
@@ -321,10 +429,10 @@ export const buildRows = (
 const cell = (value: string): string =>
   value === '' ? '—' : value.replace(/\|/g, '\\|');
 
-const printTable = (rows: Row[]): void => {
+const printTable = (rows: Row[], hosts: Host[]): void => {
   const lines = [
-    '| Profile | Short id | Proper name | Source | Shown now | Live | State | Copy | claude.ai id | Last activity (local) | Folder |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Profile | Short id | Proper name | Source | Shown now | Live | Mode | State | Copy | claude.ai id | Last activity (local) | Folder |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
     ...rows.map((r) =>
       [
         r.profile,
@@ -333,6 +441,7 @@ const printTable = (rows: Row[]): void => {
         r.nameSource,
         cell(r.shownName),
         r.live ? 'yes' : 'no',
+        cell(r.mode),
         cell(r.state),
         r.copy,
         cell(r.remoteId),
@@ -344,6 +453,18 @@ const printTable = (rows: Row[]): void => {
   process.stdout.write(
     `${lines.map((l, i) => (i < 2 ? l : `| ${l} |`)).join('\n')}\n`,
   );
+  if (hosts.length === 0) {
+    return;
+  }
+  const hostLines = [
+    '| Remote Control host | Pid | Spawn | Sessions |',
+    '| --- | --- | --- | --- |',
+    ...hosts.map(
+      (h) =>
+        `| ${cell(h.name)} | ${h.pid} | ${cell(h.spawn)} | ${h.sessions === 0 ? '0 (none)' : h.sessions} |`,
+    ),
+  ];
+  process.stdout.write(`\n${hostLines.join('\n')}\n`);
 };
 
 const main = (argv: string[]): number => {
@@ -408,6 +529,7 @@ const main = (argv: string[]): number => {
     );
     return 2;
   }
+  const procs = listProcesses();
   const rows: Row[] = [];
   for (const profile of profiles) {
     const agents = loadAgents(values['agents-json'], profile);
@@ -427,6 +549,12 @@ const main = (argv: string[]): number => {
       }
       if (row.live) {
         row.remoteId = remoteIds.get(row.sessionId) ?? '';
+        row.mode = sessionMode(
+          agents.find(
+            (a) => a.sessionId === row.sessionId && a.pid !== undefined,
+          )?.pid,
+          procs,
+        );
       }
       rows.push(row);
     }
@@ -435,7 +563,7 @@ const main = (argv: string[]): number => {
   if (values.json) {
     process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`);
   } else {
-    printTable(rows);
+    printTable(rows, findHosts(procs));
   }
   return 0;
 };
