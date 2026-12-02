@@ -288,8 +288,12 @@ export const buildRows = (
         remoteId: '',
         copy: 'keep',
         resume:
-          cwd === '' ? '' : (
-            `cd ${shellQuote(cwd)} && ${profile.command} --bg --remote-control --resume ${shellQuote(sessionId)} </dev/null`
+          cwd === '' ? ''
+            // No --bg: background sessions are forced into a git worktree, and a resumed
+            // session usually has to edit the main folder.
+          : (
+            `cd ${shellQuote(cwd)} && ${profile.command} --resume ${shellQuote(sessionId)} --remote-control` +
+            (properName !== '' ? ` ${shellQuote(properName)}` : '')
           ),
       });
     }

@@ -1,6 +1,6 @@
 ---
 name: tool-sp-recover-sessions
-description: "Recover Claude Code sessions after a reboot: restore their names, resume lost ones with Remote Control, and say which sidebar group each goes in. Use when sessions vanished, came back renamed or duplicated, or a screenshot of session names needs matching."
+description: "Recover Claude Code sessions after a reboot, across every profile (account) and WSL: restore their names, resume lost ones with Remote Control in the main folder, and say which sidebar group each goes in. Use when sessions vanished, came back renamed or duplicated, or a screenshot of session names needs matching."
 argument-hint: "Optional: a screenshot of the session names or sidebar groups"
 license: MIT
 metadata:
@@ -13,7 +13,7 @@ metadata:
 # Recover Sessions
 
 Give each session on this machine back its name, resume the dead ones, and print a table of
-renames and group moves. Ask before resuming, renaming, or archiving anything.
+renames and group moves. Ask before resuming, renaming, copying, or archiving anything.
 
 ## Steps
 
@@ -23,23 +23,38 @@ renames and group moves. Ask before resuming, renaming, or archiving anything.
    to restore, written exactly as the user set it, typos included. **Shown now** is the current
    name. `Live: yes` means it runs. `older-copy` means a newer or live session has the same name
    in the same folder and profile, so never resume it. If the script exits with an error, stop and report it.
-2. Match each name in the user's screenshot to a row by **Shown now**, then **Proper name**. If
-   nothing matches, find the session by content: `grep -l 'phrase' ~/.claude*/projects/*/*.jsonl`
-   (the file name is the session id). When several rows match, use the `Copy: keep` one. If the
-   proper name is `—`, ask the user.
-3. Resume rows with `Live: no` and `Copy: keep` that the user wants back, using the row's `resume`
-   command, copied exactly: never retype the session id. It calls the profile's own command
-   (`claude-work`), a shell alias, so run it through an interactive shell started from a clean
-   environment, not one that inherits this session's variables:
-   `env -i HOME="$HOME" USER="$USER" PATH="$PATH" bash -ic '<resume>'`. If `resume` is empty, ask the user which folder the session ran in. Run the script
-   again afterwards, so the resumed sessions show up live.
-4. Rename on claude.ai with the `set_session_title` tool, if you have it, passing the row's
+2. Match each name the user gives to a row by **Shown now**, then **Proper name**, in the profile
+   its `[<account>]` tag names. A similar name in another profile is a different session: report
+   "not found" and ask, never substitute it. If nothing matches, find the session by content:
+   `grep -l 'phrase' ~/.claude*/projects/*/*.jsonl` (the file name is the session id). For a
+   claude.ai link, the local id is the `session_id` in that session's `init` events
+   (`list_events` with `kinds: ["system"]`). Check the start date matches before acting. When
+   several rows match, use the `Copy: keep` one. If the proper name is `—`, ask the user.
+3. Not found on this machine? On Windows, search WSL too: `wsl -l -q`, then
+   `wsl -d <distro> -- bash -c 'ls ~/.claude*/projects/*/<id>*'`. When found, ask the user:
+   resume it inside that distro (needs the account's login there), or copy `<id>.jsonl` and
+   `<id>/` into the Windows profile's `projects/C--Users-...` folder and resume it there.
+   Otherwise ask which machine it ran on.
+4. Resume rows with `Live: no` and `Copy: keep` that the user wants back, using the row's `resume`
+   command, copied exactly: never retype the session id. It runs in the main folder with Remote
+   Control; never add `--bg`, which forces a git worktree. It calls the profile's own command
+   (`claude-work`), a shell alias or function, so launch it detached, with no visible window
+   (closing one kills the session), from a clean environment that does not inherit this
+   session's variables:
+   - Linux: `env -i HOME="$HOME" USER="$USER" PATH="$PATH" screen -dmS <name> bash -ic '<resume>'`.
+   - Windows: `Start-Process pwsh -WindowStyle Hidden -ArgumentList '-Command',"Remove-Item Env:CLAUDE_CONFIG_DIR,Env:CLAUDECODE,Env:CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue; Set-Location '<folder>'; <command> --resume <id> --remote-control '<name>'"`
+     (the functions live in `$PROFILE`, so don't pass `-NoProfile`).
+
+   If `resume` is empty, ask the user which folder the session ran in. "Workspace not trusted"
+   means the user must run the profile's command once in that folder and accept the prompt. Run
+   the script again afterwards, so the resumed sessions show up live.
+5. Rename on claude.ai with the `set_session_title` tool, if you have it, passing the row's
    **claude.ai id**. Without the tool, or when the id is `—`, list the rename for the user.
-5. Pick each session's group from the user's screenshot of their groups. `State: done` means
+6. Pick each session's group from the user's screenshot of their groups. `State: done` means
    done; other states are not groups (`blocked` only means idle). Otherwise judge by the last reply: not started → todo, work under way → in progress, a
    tangent → side quest, waiting on something outside the session → blocked. Write the group's
    exact name (`25-in-progress`, not "in progress") and mark it `(guess)`.
-6. Print the table. The user drags each session into its group in the app.
+7. Print the table. The user drags each session into its group in the app.
 
 ```text
 | Shown now | Rename to | Move to group | Session |
@@ -49,12 +64,13 @@ renames and group moves. Ask before resuming, renaming, or archiving anything.
 
 ## Gotchas
 
-- A background session that fails or is stopped keeps its short id. Resuming that id again then
-  starts a copy under a new id (with the full conversation) instead of resuming in place, and
-  `claude agents` has no way to remove the stale entry. So get the id right the first time.
-
+- A background session that fails or is stopped keeps its short id. Resuming that id again with
+  new flags starts a copy under a new id (with the full conversation) instead of resuming in
+  place, and `claude agents` has no way to remove the stale entry. Stop any copy with
+  `claude stop <id>`, and get the id right the first time.
 - Each resume creates a new claude.ai session and leaves the old one "disconnected". Archive the
-  old one, in the app, only once the new one is `connected`.
+  old one, in the app, only once the new one is `connected`. Two entries with one name usually
+  means the user is looking at the dead one.
 - Names ending in "(recoer)", "(rcoer)", or similar are separate continuations, not duplicates.
 - Groups live only in the Claude Desktop app, and a resumed session starts outside them. Don't
   look for them in `~/.config/Claude`: that folder holds sign-in state.

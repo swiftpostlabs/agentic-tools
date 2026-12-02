@@ -51,7 +51,10 @@ describe('buildRows', () => {
     });
     expect(old).toMatchObject({ live: false, copy: 'older-copy' });
     expect(old?.resume).toContain("cd '/home/me/my-project'");
-    expect(old?.resume).toContain("--resume 'aaaaaaaa-old' ");
+    expect(old?.resume).toContain(
+      "--resume 'aaaaaaaa-old' --remote-control 'my: task'",
+    );
+    expect(old?.resume).not.toContain('--bg');
   });
 
   test('resumes under the profile the transcript belongs to', () => {
@@ -69,7 +72,7 @@ describe('buildRows', () => {
       command: 'claude-work',
     });
     expect(row?.profile).toBe('work');
-    expect(row?.resume).toContain('&& claude-work --bg --remote-control');
+    expect(row?.resume).toContain('&& claude-work --resume ');
   });
 });
 
