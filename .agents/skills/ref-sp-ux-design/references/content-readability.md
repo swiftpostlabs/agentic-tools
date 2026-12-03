@@ -51,21 +51,18 @@ readers).
 
 ## Structure that produces the layer cake
 
-- **Headings state content, not teasers.** "Why we rebuilt the parser" beats "A journey". A reader
-  scanning headings must be able to reconstruct the argument from them alone. Test: read only your
-  headings — do they make sense as an outline?
-- **Front-load.** Conclusion first, then support. Inverted pyramid. A reader who stops after one
-  paragraph should still have the point.
-- **One idea per paragraph**, and keep them short — 3–5 lines on screen. Paragraph breaks are free
-  and are the cheapest scanning aid available.
-- **Lists for things that are lists.** Not for prose chopped into fragments; a bulleted list of full
-  sentences that depend on each other is harder to read than the paragraph it came from.
-- **Bold sparingly, for the phrase a scanner must not miss.** See the emphasis-inflation warning in
-  `typography.md`.
+How the text itself reads (leading with the point, one topic per paragraph, headings that state
+content, sparing bold, lists against connected sentences) is `ref-sp-agents-clear-writing`. On a
+screen, add these:
+
+- **Test the headings as an outline.** A reader who scans only the headings must be able to
+  reconstruct the argument from them.
+- **Short paragraphs on screen:** 3–5 lines at the actual measure. Paragraph breaks are the
+  cheapest scanning aid available.
 - **Tables for comparisons.** If the prose says "whereas X does A, Y does B, and Z does C", it is a
   table.
-- **Front-load list items too** — the distinguishing word first, so the bypassing pattern does not
-  make every bullet look identical.
+- **Front-load list items** with the distinguishing word, so the bypassing pattern does not make
+  every bullet look identical.
 
 ## Measure, spacing, and the reading surface
 
@@ -76,29 +73,13 @@ readers).
   because browsers do not hyphenate well; WCAG SC 1.4.8 (AAA) explicitly asks for un-justified text.
 - Do not centre body copy. The left edge is where the eye returns on every line.
 
-## Plain language
+## Plain language and readability formulas
 
-**ISO 24495-1:2023** (*Plain language — Part 1: Governing principles and guidelines*) is the
-international standard. Its core: readers can find what they need, understand it, and use it. The
-standard itself is paywalled — cite it by title and scope rather than quoting it.
-
-The W3C's **non-normative** supplemental guidance
-(<https://www.w3.org/WAI/WCAG2/supplemental/>) covers the same ground in accessible form, with
-patterns including "Use Clear Words", "Use Simple Tense and Voice", "Keep Text Succinct", and "Use
-White Spacing". Non-normative means: good guidance, not a success criterion. Say so when citing it.
-
-Practical version: short sentences, active voice, concrete subjects, define jargon on first use, one
-term per concept (do not elegantly vary — "user", "customer", and "account holder" for the same
-person is a comprehension tax).
-
-## Readability formulas mislead
-
-Flesch-Kincaid, Gunning Fog, SMOG, and friends count syllables and sentence lengths. They cannot
-detect whether a sentence makes sense, whether a term is defined, or whether the structure matches
-the reader's task. They can be gamed trivially by chopping sentences in half.
-
-They are useful as a **regression detector** — a document that suddenly scores much harder probably
-changed for the worse. They are not a target, and "reads at grade 8" is not evidence of clarity.
+Plain-language wording, ISO 24495-1, and why readability formulas are not a target are
+`ref-sp-agents-clear-writing`. For accessibility, the W3C's **non-normative** supplemental guidance
+(<https://www.w3.org/WAI/WCAG2/supplemental/>) has patterns such as "Use Clear Words", "Keep Text
+Succinct" and "Use White Spacing". Non-normative means good guidance, not a success criterion; say
+so when citing it.
 
 ## Reading conditions you are not designing for
 

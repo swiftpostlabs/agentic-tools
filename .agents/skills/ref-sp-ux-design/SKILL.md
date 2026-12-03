@@ -8,7 +8,7 @@ metadata:
   shareable-skills.domain: "ux"
   shareable-skills.tags: "design, typography, readability"
   shareable-skills.visibility: "public"
-  shareable-skills.suggests: "ref-sp-ux-accessibility, ref-sp-dev-playwright-cli, ref-sp-js-react, ref-sp-web-seo"
+  shareable-skills.suggests: "ref-sp-ux-accessibility, ref-sp-agents-clear-writing, ref-sp-dev-playwright-cli, ref-sp-js-react, ref-sp-web-seo"
 ---
 
 # UX Design
@@ -159,11 +159,11 @@ On scanning, NN/g's eyetracking gives you a target and an anti-target:
 - **Layer-cake pattern** — eyes moving between headings and subheadings. *This* is what you design
   for. It is what good heading structure produces.
 
-Practical consequences: front-load the point; headings that state content rather than tease it; one
-idea per paragraph; lists for things that are actually lists; measure inside the comfort band.
+Practical consequences: a heading structure the eye can scan, short paragraphs on screen, and a
+measure inside the comfort band. How the text itself reads (front-loading, plain language, headings
+that state content) is `ref-sp-agents-clear-writing`.
 
-Load `./references/content-readability.md` for structure patterns, plain-language guidance, and why
-readability formulas mislead.
+Load `./references/content-readability.md` for scanning patterns and structure on screen.
 
 ## Mobile-first and responsive
 
