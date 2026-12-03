@@ -1,6 +1,6 @@
 ---
 name: ref-sp-agents-user-communication
-description: "How an agent writes to the user: numbered questions with CTX, ASK, and SGG lines and lettered options when there are any, quoted text with the words in question marked, Current/Proposed pairs for edits, and a short title beside every code such as a commit SHA or PR number. Use when asking the user anything beyond a single yes/no, proposing a change to text, or citing a commit, PR, issue, or ID."
+description: "How an agent writes to the user: numbered questions with CTX, ASK, and SGG lines and lettered options when there are any, quoted text with the words in question marked, and Current/Proposed pairs for edits. Use when asking the user anything beyond a single yes/no, or proposing a change to text."
 license: MIT
 metadata:
   shareable-skills.owner-prefix: "sp"
@@ -8,7 +8,7 @@ metadata:
   shareable-skills.domain: "agents"
   shareable-skills.tags: "communication, working-style"
   shareable-skills.visibility: "public"
-  shareable-skills.suggests: "ref-sp-agents-mr-wolf-persona, ref-sp-agents-local-tasks"
+  shareable-skills.suggests: "ref-sp-agents-clear-writing, ref-sp-agents-mr-wolf-persona, ref-sp-agents-local-tasks"
 ---
 
 # User Communication
@@ -16,7 +16,8 @@ metadata:
 How to write to the user so they can follow and answer quickly, by reference: in chat, in a task
 brief, or in a board message the user reads. The agent's voice and when to push
 back is `ref-sp-agents-mr-wolf-persona`; messages between agent sessions are
-`ref-sp-agents-cross-session-communication`.
+`ref-sp-agents-cross-session-communication`. How the text itself reads, including a short title
+beside every commit SHA, PR, issue or ID, is `ref-sp-agents-clear-writing`.
 
 ## Questions
 
@@ -84,7 +85,8 @@ Within a numbered question, the quote goes in **CTX**.
 ## Proposed edits
 
 Frame every proposed change as a **Current** and **Proposed** pair of quotes, marking what changes
-in bold italic in both:
+in bold italic in both. The one exception is fixing typos and grammar in text the user hands over,
+which `ref-sp-agents-clear-writing` covers.
 
 ```md
 **Current**
@@ -98,14 +100,3 @@ in bold italic in both:
 - One pair per edit. Several edits to one paragraph are one pair with several marks.
 - When the edit is part of a question set, the pair goes in **CTX** and **ASK** offers the choice,
   one option per line: **A** apply, **B** keep current.
-
-## Codes
-
-Agents recall a commit SHA, a PR or issue number, a ticket or run ID at a glance; people don't.
-Give every code a short title of what it names, every time it appears:
-
-- "`2450c75` (support exceptions in protected files)", not a bare "`2450c75`".
-- "PR #40 (dev-dependency bump)", "issue #12 (login loop on Safari)", "run 8812 (nightly tests)".
-- In a list of commits, the subject line is the title: `757d358 feat(skills): Add …`.
-
-A link doesn't replace the title: the user still has to open it to know what it is.

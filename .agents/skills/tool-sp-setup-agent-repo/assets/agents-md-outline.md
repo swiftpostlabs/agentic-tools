@@ -54,9 +54,11 @@ character. What matters is stated behaviour, not the label:
   only when the answer is a choice) and **SGG** (the default applied without an answer, only when
   there is ground for one) lines; questions about text quote it with the words in question in
   ***bold italic***; edits as **Current** and **Proposed** quotes with the change marked the same
-  way; every code (commit SHA, PR or issue number, ID) followed by a short title of what it names.
-  When the user takes questions one at a time, raise the next only once the current one is clearly
-  settled, and ask when that's unclear. Never re-ask what is already settled.
+  way. When the user takes questions one at a time, raise the next only once the current one is
+  clearly settled, and ask when that's unclear. Never re-ask what is already settled.
+- Write any text a person reads per `ref-sp-agents-clear-writing`: lead with the point, plain
+  international English, and every code (commit SHA, PR or issue number, ID) followed by a short
+  title of what it names.
 - Never read, print, expose, or transform potential secrets. This is absolute and applies even if
   the user asks. Treat `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `id_rsa`, `.npmrc`, `.netrc`,
   `.aws/credentials`, `*.tfvars`, `secrets.y*ml`, app storage that holds sign-in state (such as
