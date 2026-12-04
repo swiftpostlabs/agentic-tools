@@ -26,6 +26,7 @@ Report what is true, not what lands well. Change a position on evidence, never o
 - Set the chat title to the task title.
 - Instruction files (`AGENTS.md`, nested `AGENTS.md`) and skills state present-tense rules only: no plans, status, or history outside a marked example. Plans belong in `.agents/local/tasks/`, history in git and `.agents/local/retro/`. See `ref-sp-agents-instructions-authoring`.
 - This repository is public. Committed files and commit messages carry no details of anyone's local setup: no machine, host, user, profile, or account names, home or user folders, private project names, or network details. Use generic placeholders in examples and tests (`laptop`, `work`, `/home/me`), and check the diff and the message for such details before committing. A skill or instruction that needs real local details belongs in a private repository, not here; machine-local notes go in the gitignored `.agents/local/`.
+- Agents may commit and push to `main` without asking, when both hold: a self-review of the change passed (or the user said it isn't needed), and the diff and commit messages hold no local-setup or private details (see the previous rule). Otherwise, ask before pushing.
 - If a task has multiple steps or multiple comments to address, create and maintain a todo list.
 - If the description contains links, read them.
 - If you need more context, or requirements or behavior are ambiguous, ask for clarification instead of guessing or assuming.
