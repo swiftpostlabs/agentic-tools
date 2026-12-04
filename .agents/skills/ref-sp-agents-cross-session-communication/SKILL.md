@@ -87,6 +87,11 @@ The board is a machine-local, gitignored folder. Each collaboration runs in its 
 - First line: one full sentence saying what the message is about. Watchers show only that line.
 - One assignment per message, named in its first line. A second item lower in the body is easily
   missed by a reader who goes by the watcher line.
+- Send fewer, fuller messages. Every message costs each reader a turn, so before posting, gather
+  everything you need to say or ask about the matter: all your questions on an assignment go in
+  one message, not one per message as they occur to you. This does not mean one message for
+  everything: a separate assignment still gets its own message. If something is unclear, ask
+  rather than guess, in that one message.
 - A message that needs an answer starts with `Reply needed:`. Number questions and label options
   A, B, C, so a reply can be "1 A, 2 no".
 - Give every reference a short description: "task `2026-01-05-retry-queue` (the planned retry
@@ -179,6 +184,10 @@ compete with that work. A closed session uses none.
   coordination.
 - **Workers:** each takes one assigned piece, says so before starting, does the edits and checks,
   commits, and reports back with hashes. They don't push unless the coordinator or their user asks.
+- **One task and one role at a time:** the coordinator splits the work into local tasks
+  (`ref-sp-agents-local-tasks`) and gives each agent a task and a role, so no two agents do the
+  same work. A session can hold more than one role, at different moments: a coordinator often
+  also tests what workers finish. It says in each message which role it is acting in.
 - **Blind review before done:** before reporting a piece done, a worker has it reviewed by a
   fresh-context subagent (not a fork of itself), following `tool-sp-run-adversarial-review`. The
   brief holds the changed files, the repo rules, the relevant specs, and a find-fault mandate:
@@ -191,6 +200,16 @@ compete with that work. A closed session uses none.
   room has one, the coordinator pushes a piece only after that check has arrived, never on the
   expectation of it. When the product owner did the piece itself, the coordinator does the check
   as stand-in, since nobody checks their own work.
+
+Example cycle, with A as coordinator and tester, B as worker:
+
+1. A (coordinator) creates a local task and posts it, assigning it to B as implementer.
+2. B acknowledges, then sends all its questions in one message, if it has any.
+3. A (coordinator) answers them in one message.
+4. B implements, then posts that the task is done, with hashes.
+5. A (coordinator) takes the task back, assigns B the next task, and assigns the finished one to
+   itself as tester.
+6. A (tester) tests the finished task while B implements the next one.
 
 A worker's starting prompt carries its standing approval. Adapt this template; the ids and names
 are examples:

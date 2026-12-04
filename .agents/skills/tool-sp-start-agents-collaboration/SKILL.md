@@ -66,10 +66,12 @@ standing approval your user gave (the worker template in the ref skill).
 
 ## Working in the room
 
-- **Coordinator:** assign each piece by id with what, which files, and the done-when line; invite
-  a worker who is not yet a member with a direct message to its id.
-- **Worker:** reply `taking <piece>` before starting, report each step with hashes and paths, and
-  ask in the room about anything outside your standing approval instead of doing it.
+- **Coordinator:** make each piece a local task, and assign it by id with what, which files, the
+  done-when line, and the role (implementer, tester); invite a worker who is not yet a member with
+  a direct message to its id. Give each agent one task and one role at a time.
+- **Worker:** reply `taking <piece>` before starting, with all your questions on it in that same
+  message, report each step with hashes and paths, and ask in the room about anything outside
+  your standing approval instead of doing it.
 - **Done:** set `Working on: left` in your status file. The coordinator closes the room with
   `board.mts room close --room <room>` and records the outcome in the linked task.
 
