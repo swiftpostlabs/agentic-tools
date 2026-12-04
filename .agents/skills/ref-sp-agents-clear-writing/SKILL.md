@@ -78,12 +78,17 @@ became harder.
 ## Codes
 
 Agents recall a commit SHA, a PR or issue number, or a ticket or run ID without effort. People
-don't. Give every code a short title of what it names, every time it appears:
+don't. Give every code a short title every time it appears. The title says what kind of thing the
+code names and what it is about. Ticket keys, bare numbers and SHAs look alike, so without the kind
+the reader has to open the link to know whether it is an epic, a bug, a PR or a commit:
 
-- "`2450c75` (support exceptions in protected files)", not a bare "`2450c75`".
-- "PR #212 (retry limit for the export job)", "issue #12 (login loop on Safari)", "run 8812 (nightly
-  tests)".
-- In a list of commits, the subject line is the title: `757d358 feat(skills): Add …`.
+- "PROJ-1234 (export retries epic)", not "PROJ-1234 (export retries)".
+- "#95 (pull request for the retry limit)", not "#95 (retry limit)".
+- "`2450c75` (commit adding exceptions to protected files)", not a bare "`2450c75`".
+- When the code already names the kind, the topic is enough: "PR #212 (retry limit for the export
+  job)", "issue #12 (login loop on Safari)", "run 8812 (nightly tests)".
+- In a list under a heading that says it lists commits, the subject line is the title:
+  `757d358 feat(skills): Add …`.
 - When the sentence depends on what the code means, put the meaning in the words and the code in
   brackets: "the change to the retry limit (PR #212) broke the export".
 
