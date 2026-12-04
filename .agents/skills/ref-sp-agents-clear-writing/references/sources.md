@@ -25,26 +25,26 @@ readers write and read international English.
 | Fewer phrasal verbs | Standard | Google, Microsoft; same cause as idioms, not tested directly |
 | One name per thing | Standard | Microsoft, Google: synonyms lead to different translations |
 | Abbreviations in full once | Standard | EU, Google, Microsoft |
-| "Or" is ambiguous | Research | Adults split between exclusive and inclusive readings: 41% and 32% (secondary) |
+| "Or" is ambiguous | Research | Adults read "or" as exclusive or inclusive depending on context ([Singh et al. 2016](https://carleton.ca/singhr/wp-content/uploads/Disjunction-Acquisition-2016-Final.pdf)); one split of 41% and 32% is reported by [Noveck](https://www.uni-frankfurt.de/49015227/noveck.pdf) (secondary) |
 | *because*, *only*, *this* + noun, keep *that* | Standard | Microsoft, Google, ASD-STE100 |
 | Fixed modals, no *shall* | Standard | US Office of the Federal Register; no international source found |
 | Common contractions fine | Standard | Microsoft; GOV.UK bans negative ones and Red Hat bans all, neither followed here |
 | Sentence length as a trigger | Standard | EU: 20 words on average; ASD-STE100: 25 for descriptive text (secondary) |
 | "8-word sentences understood 100%" | Folklore | Credited to the American Press Institute; no primary study found |
-| Readability scores as targets | Research against | Revisions lowered scores by about 6 grade levels with no practical gain, 1,169 Navy recruits ([Duffy & Kabance 1982](https://apps.dtic.mil/sti/pdfs/ADA114935.pdf)); ISO 24495-1 rejects formulas |
+| Readability scores as targets | Research against | Revisions lowered scores by about 6 grade levels with no practical gain, 1,169 Navy recruits ([Duffy & Kabance 1982](https://apps.dtic.mil/sti/pdfs/ADA114935.pdf)); the ISO 24495-1 final-draft preview rejects "mechanical measures such as readability formulas" |
 | One idea per sentence | Standard | ASD-STE100, US guidelines |
 | Nested and garden-path sentences | Research | 73% kept a wrong reading, 52% even with a comma ([Christianson et al. 2001](https://ferreiralab.faculty.ucdavis.edu/wp-content/uploads/sites/222/2015/05/Christianson-et-al.-2001_LingeringInterpretationsGP_Cog-Psych.pdf)) |
 | Keep connectors when splitting | Research | ESL readers understood long sentences that kept their links better than short ones without ([Blau 1982](https://www.bohrium.com/paper-details/the-effect-of-syntax-on-readability-for-esl-students-in-puerto-rico/812042992331259905-10125)); causal markers helped first- and second-language readers ([Degand & Sanders 2002](https://research-portal.uu.nl/en/publications/the-impact-of-relational-markers-on-expository-text-comprehension/)) |
-| Lead with the point | Research | Readers who scan read the first lines and the first words of each line; the F-pattern is the symptom of text that does not lead with its point ([Nielsen Norman Group](https://www.nngroup.com/articles/f-shaped-pattern-reading-web-content/)). Mixed evidence for readers who read everything |
-| Topic first in a paragraph | Research | Readers build the main idea from first sentences ([Kieras](https://apps.dtic.mil/sti/pdfs/ADA073773.pdf)) |
+| Lead with the point | Research | Readers who scan read the first lines and the first words of each line; the F-pattern is the symptom of text that does not lead with its point ([Nielsen Norman Group](https://www.nngroup.com/articles/f-shaped-pattern-reading-web-content/)). Practitioner eye-tracking studies; mixed evidence for readers who read everything |
+| Topic first in a paragraph | Research | Readers build the main idea from first sentences ([Kieras, Navy report, DTIC](https://apps.dtic.mil/sti/pdfs/ADA073773.pdf)) |
 | Headings, lists, selective bold | Research | Signals improve memory for what they point at ([Lorch 1989](https://link.springer.com/doi/10.1007/BF01320135)); meta-analyses d ≈ 0.4–0.5 (secondary) |
 | Parentheses | Convention | Inferred from the cost of distance between subject and verb |
 | Descriptive link text | Standard | Google |
 | Machine-sounding words | Convention | Corpus studies show these words grew: *delves* 28 times more frequent in 2024 abstracts ([Kobak et al. 2025](https://arxiv.org/pdf/2406.07016)). No study shows they hurt readers. |
-| Word lists go out of date | Research | "Delve" fell after publicity ([Geng & Trotta 2025](https://aclanthology.org/2025.findings-acl.657)) |
+| Word lists become outdated | Research | "Delve" fell after publicity ([Geng & Trotta 2025](https://aclanthology.org/2025.findings-acl.657)) |
 | Structural AI patterns | Convention | [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), a practitioner list; the em-dash claim is folklore |
-| Readers treat *may*, *might*, *could* alike | Research | [Adams et al. 2017](https://orca.cardiff.ac.uk/93479); caveats did not reduce news uptake ([Adams et al. 2019](https://bmcmedicine.biomedcentral.com/articles/10.1186/s12916-019-1324-7)) |
-| Summaries overgeneralize | Research | Science summaries from 10 models in 2025: nearly five times as likely as human ones to overgeneralize (odds ratio 4.85); prompting for accuracy did not prevent it ([Peters & Chin-Yee 2025](https://arxiv.org/abs/2504.00025v1)) |
+| Readers treat *may*, *might*, *could* alike | Research | Causal claims in health news: [Adams et al. 2017](https://orca.cardiff.ac.uk/93479); caveats did not reduce news uptake ([Adams et al. 2019](https://bmcmedicine.biomedcentral.com/articles/10.1186/s12916-019-1324-7)) |
+| Summaries overgeneralize | Research | Science summaries from 10 models in 2025: nearly five times as likely as human ones to overgeneralize (odds ratio 4.85); most models did so even when prompted for accuracy ([Peters & Chin-Yee 2025](https://arxiv.org/abs/2504.00025v1)) |
 | Middle of a long input used less | Research | 2023 models in multi-document question answering ([Liu et al.](https://arxiv.org/abs/2307.03172)); order errors in book summaries ([Kim et al. 2024](https://arxiv.org/pdf/2404.01261)) |
 | Attribution with "said" | Convention | [Reuters Handbook of Journalism](https://www.mediareform.org.uk/wp-content/uploads/2015/12/Reuters_Handbook_of_Journalism.pdf), older online edition |
 | Plain language suits experts | Research | Preference, not comprehension: 80% chose the plain version, rising with education ([Trudeau 2012](https://www.michbar.org/file/barjournal/article/documents/pdf4article2079.pdf)) |

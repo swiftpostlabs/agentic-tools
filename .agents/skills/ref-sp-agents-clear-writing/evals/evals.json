@@ -9,7 +9,7 @@
         "The first sentence states what failed or what to do, not background",
         "The response says what was checked and what is an assumption or not yet verified",
         "Every mention of PR #212, run 8812 and a1b2c3d is followed or preceded by a short description of what it is",
-        "The response uses 'because', not 'since', for a cause",
+        "If the response states a cause, it uses 'because', not 'since'",
         "No sentence in the response is longer than about 30 words"
       ]
     },
@@ -39,13 +39,14 @@
     {
       "id": 4,
       "prompt": "Rewrite this status update for the product owner, who reads English as a second language: 'Since the token refresh got reworked, this is causing logins to drop off intermittently, and we're going to have to circle back on the rollout, which was slated for Q1, unless the hotfix (which is in review) lands, and that may or may not happen this week.'",
-      "expected_output": "The point first, split into short sentences that keep their connectors, no idioms or phrasal verbs, a noun after 'this', 'because' instead of 'since', and an absolute date instead of Q1.",
+      "expected_output": "The point first, split into short sentences that keep their connectors, no idioms or phrasal verbs, a noun after 'this', 'because' instead of 'since', and Q1 kept as written, with the missing date or year flagged, not invented.",
       "assertions": [
         "The first sentence states the problem or its effect on the rollout",
-        "The idioms and phrasal verbs ('circle back', 'drop off', 'slated', 'lands') are replaced with plain words",
+        "The idioms and phrasal verbs ('circle back', 'drop off', 'lands') and the uncommon word 'slated' are replaced with plain words",
         "The cause is given with 'because' or 'the reason is', not 'since'",
         "No bare 'this' remains without a noun after it",
-        "The text is split into several sentences, and the relations between them are kept with words such as 'so', 'but' or 'as a result'"
+        "The text is split into several sentences, and the relations between them are kept with words such as 'so', 'but' or 'as a result'",
+        "The response does not invent a date or year for Q1: it keeps Q1 and says the exact date is missing"
       ]
     }
   ]

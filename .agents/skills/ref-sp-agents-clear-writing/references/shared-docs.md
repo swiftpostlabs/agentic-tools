@@ -1,7 +1,7 @@
 # Shared docs
 
-These rules are for docs that other people read and that report what sources or people said:
-explainers, meeting summaries, reports, and company-wide updates. They add to `SKILL.md`; they do
+These rules are for docs that other people read: explainers, meeting summaries, reports, and
+company-wide updates. They add to `SKILL.md`; they do
 not replace it. Reference docs (specs, runbooks, API docs) keep their own structure and use only
 the attribution and source rules.
 
@@ -30,8 +30,8 @@ the attribution and source rules.
 - **Give every "found no X" its search scope:** "I found no mention in the README, the docs folder,
   or the last 50 commits", not "X is not documented".
 - **Check the middle and the order of events.** In studies of 2023–2024 models, the models used
-  information in the middle of a long input less well than at the start or end. Summaries of
-  books also got the order of events wrong.
+  the middle of a long input less well than its start or end. Their summaries of books also got
+  the order of events wrong.
 - **Correct the text itself,** and say what changed in one line where the reader sees it. Do not
   add a correction block above the old text.
 
@@ -53,7 +53,8 @@ the attribution and source rules.
 
 ## Review before publishing
 
-Ask for a blind review by a reviewer that did not write the text, and tell it what to check:
-hedges, attribution, interpretation labels, and what each number covers. Give the reviewer the
-text and its sources, not your own summary of them. When no subagents are available, ask a person
+Ask for a blind review by a reviewer that did not write the text. Tell the reviewer what to check:
+the hedges, the attribution, the labels on your interpretation, and what each number covers. Give
+the reviewer the text and its sources, not your own summary of them. For the method, see
+`ref-sp-agents-adversarial-review`. When no subagents are available, ask a person
 to review the text.
