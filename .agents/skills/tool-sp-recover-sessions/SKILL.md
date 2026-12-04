@@ -63,8 +63,9 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
      delete the task: the session keeps running. An SSH command line holds about 8 KB, so copy
      a longer script over with `scp` and run it with `powershell -File`.
 
-   Then run the script again. A host showing `0 (none)` sessions right after it started is
-   stuck on a prompt: stop it. A host in a folder the profile has not trusted exits with
+   Then run the script again. A host showing `0 (none)` sessions is stuck on a prompt
+   if it just started, or ready with no session after its first one ended or failed (its screen
+   or window says which): restart it either way. A host in a folder the profile has not trusted exits with
    "Workspace not trusted", and trust is per profile. Either the user runs the profile's command
    once in that folder and accepts the prompt, or, only when the user says they trust that
    folder, you set `projects["<folder, with forward slashes>"].hasTrustDialogAccepted` to `true`

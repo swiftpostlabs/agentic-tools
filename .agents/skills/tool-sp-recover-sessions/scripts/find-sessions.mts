@@ -11,7 +11,7 @@
  * that resumes it under the same profile (`claude` for the default, `claude-<name>` for the
  * others). Rows sharing a profile, proper name and folder are marked so only one copy is kept.
  * The table ends with the running Remote Control hosts (`claude rc`) and how many sessions each
- * has spawned: a host with none right after it started is stuck on a prompt.
+ * has spawned: a host with none is stuck on a prompt, or its first session ended or failed.
  *
  * Read-only: this script never resumes, renames, or deletes anything.
  *
