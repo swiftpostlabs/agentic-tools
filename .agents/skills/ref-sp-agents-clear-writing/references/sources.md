@@ -47,6 +47,7 @@ readers write and read international English.
 | Summaries overgeneralize | Research | Science summaries from 10 models in 2025: nearly five times as likely as human ones to overgeneralize (odds ratio 4.85); most models did so even when prompted for accuracy ([Peters & Chin-Yee 2025](https://arxiv.org/abs/2504.00025v1)) |
 | Middle of a long input used less | Research | 2023 models in multi-document question answering ([Liu et al.](https://arxiv.org/abs/2307.03172)); order errors in book summaries ([Kim et al. 2024](https://arxiv.org/pdf/2404.01261)) |
 | Attribution with "said" | Convention | [Reuters Handbook of Journalism](https://www.mediareform.org.uk/wp-content/uploads/2015/12/Reuters_Handbook_of_Journalism.pdf), older online edition |
+| Series messages, list subjects, distinctions first, relative measures, plain word first for non-developers, rewrites keeping facts; captions, one fact in one place, checking the published copy, protecting sources | Convention | A user's corrections on a non-technical incident report and on review comments, relayed from an organization that forked this skill (2026-12) |
 | Plain language suits experts | Research | Preference, not comprehension: 80% chose the plain version, rising with education ([Trudeau 2012](https://www.michbar.org/file/barjournal/article/documents/pdf4article2079.pdf)) |
 
 ## Guides

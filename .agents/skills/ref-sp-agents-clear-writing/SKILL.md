@@ -58,6 +58,9 @@ became harder.
 - **Make each message stand alone.** Say what happened and what the reader must do, or that they
   need to do nothing. Say by when, and how they can check the result. Do not rely on earlier
   messages the reader may not have seen.
+- **Messages in a series keep one structure,** and none refers to a later one. The reader gets
+  them one at a time, so "see check 3" in the first message points at nothing yet. If a later
+  message must be mentioned, say that part comes later.
 - **Short by default** for chat and messages. Reference docs (specs, runbooks) cover every case the
   reader needs, with each section kept short.
 - **One topic per paragraph, stated in its first sentence.** Keep a claim with its evidence. Do not
@@ -67,11 +70,14 @@ became harder.
   shows, and stays in that paragraph. Neither stands alone.
 - **Lists:** number anything the reader may refer to, and use bullets for parallel items. Put a full
   lead-in sentence before a list. Write connected reasoning as sentences, not as a list of labels.
+  Each item names its subject ("the extension", not "it"), so it still makes sense read alone.
 - **Bold:** a bullet that explains something gets a short bold lead-in, as in this list. In running
   prose, bold only the one or two facts a skimming reader must not miss.
 - **Headings** in anything longer than a few paragraphs. A heading states what the section says
   ("Login fails after token refresh"), not a category ("Background"). Use sentence case and at most
   three levels.
+- **Define a key distinction before the sections that depend on it,** for example "a fresh page
+  load" against "navigation inside the app", rather than in the middle of them.
 - **Name a thing on first mention** in each message: "the nightly export job", not "the job". Then
   keep one name for it. If it is a "job", it is never also a "task" or a "run".
 
@@ -121,7 +127,8 @@ it points to.
   Keep phrasal verbs that are technical terms, such as *set up*, *log in* and *roll back*.
 - **Keep technical terms** (endpoint, JSON, Postgres, rebase). They are shared vocabulary, not
   jargon. A plain-language pass changes sentences, not terms. Define a term once when a likely
-  reader, such as a product owner, may not know it.
+  reader, such as a product owner, may not know it. For readers who are not developers, put the
+  plain words first and the technical name in brackets: "data functions (fetch, XMLHttpRequest)".
 - **Write an abbreviation in full once,** then give the short form in brackets: "service-level
   objective (SLO)". Skip this step for abbreviations every reader knows (API, URL, PR, CI). Write
   "for example" and "that is", not *e.g.* and *i.e.*
@@ -185,6 +192,8 @@ sentences.
   rests on: "verified by running the tests", "inferred from the logs, not tested". In a study of
   health news, readers treated *may*, *might* and *could* as the same. So give the degree in
   concrete terms where you can ("fails in 2 of 10 runs"). Do not stack hedges ("could potentially").
+- **A relative measure names what it is compared with:** "4 times slower than on the test
+  machine", not "4 times slower". Say when the figure is an estimate.
 - **Say how you read each source:** in full, summary only, excerpt only, or not opened. Before you
   write that a source does not say something, check the raw page. Text extraction can drop parts of
   pages.
@@ -200,6 +209,10 @@ Fix typos and grammar without asking, including missing words and punctuation, a
 one line. Reuse the user's wording in later drafts. Propose anything more as a Current / Proposed
 pair (`ref-sp-agents-user-communication`), for example a change to the order or the flow. A rewrite
 stops being their text.
+
+When the user rewrites a sentence of yours, check that its measured facts and its certainty words
+survived. A clearer rewrite can drop a tested fact, or turn "did carry" into "possibly". Keep the
+user's structure, restore the fact, and say in one line what you restored.
 
 ## Example
 
