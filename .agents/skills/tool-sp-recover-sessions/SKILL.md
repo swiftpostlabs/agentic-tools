@@ -53,7 +53,9 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
 
    Each command uses the profile's own command (`claude-work`), a shell alias or function, so
    launch it detached, from a clean environment that does not inherit this session's variables:
-   - Linux: `env -i HOME="$HOME" USER="$USER" PATH="$PATH" screen -dmS <name> bash -ic 'cd <folder> && <command> ...'`.
+   - Linux: `env -i HOME="$HOME" USER="$USER" PATH="$PATH" XDG_RUNTIME_DIR="/run/user/$(id -u)" SSH_AUTH_SOCK="$SSH_AUTH_SOCK" screen -dmS <name> bash -ic 'cd <folder> && <command> ...'`.
+     Keep `SSH_AUTH_SOCK` (the desktop's agent socket, when this shell has none) and
+     `XDG_RUNTIME_DIR`: without them the sessions can't use SSH keys that have a passphrase.
    - Windows, on that machine: `Start-Process pwsh -WindowStyle Hidden -ArgumentList '-Command',"Remove-Item Env:CLAUDE_CONFIG_DIR,Env:CLAUDECODE,Env:CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue; Set-Location '<folder>'; <command> ..."`
      (the functions live in `$PROFILE`, so don't pass `-NoProfile`).
    - Windows over SSH, which ends its child processes: put that `-Command` text in a one-off
