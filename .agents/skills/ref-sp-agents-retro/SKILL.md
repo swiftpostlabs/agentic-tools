@@ -1,6 +1,6 @@
 ---
 name: ref-sp-agents-retro
-description: "Writing, naming, and triaging short task retrospectives in the gitignored .agents/local/retro/ folder, and promoting lasting lessons into skills. Use when finishing a substantial task, reading past retros before similar work, or triaging .agents/local/retro/10-new/."
+description: "The format of short task retrospectives in the gitignored .agents/local/retro/ folder: numbered lessons with scope marks, lifecycle folders, and when a retro closes. Use when writing a retro, reading past retros before similar work, or checking a retro's format."
 license: "MIT"
 metadata:
   shareable-skills.owner-prefix: "sp"
@@ -16,7 +16,8 @@ A retro is a short note written after a substantial task: what went well, what w
 each problem was solved or worked around, what was learned about the repo or tools, and hypotheses
 for next time. It lives in `.agents/local/retro/`, which is gitignored like `.agents/local/tasks/` (active work,
 `ref-sp-agents-local-tasks`) and `.agents/local/playground/` (scratch). That workspace set is the default
-unless the repo documents a different convention. Turning a lesson into a skill is `ref-sp-agents-skills-authoring`. The
+unless the repo documents a different convention. Sorting lessons into rules is `tool-sp-triage-retros`; writing and triaging in one go is
+`tool-sp-run-retro`. Turning a lesson into a skill is `ref-sp-agents-skills-authoring`. The
 user's cross-session agent memory is a separate thing: don't write retros there.
 
 ## Descriptive, not prescriptive
@@ -44,12 +45,15 @@ folders to calibrate, not to obey.
 
 | Folder | Meaning | `status` |
 | --- | --- | --- |
-| `.agents/local/retro/10-new/` | Captured, not yet triaged | `new` |
-| `.agents/local/retro/90-closed/` | Triaged | `promoted` or `dismissed` |
+| `.agents/local/retro/10-new/` | Captured, or triaged with a change not yet landed | `new` |
+| `.agents/local/retro/90-closed/` | Every lesson settled | `promoted` or `dismissed` |
 
 - Name entries `<YYYY-MM-DD-task-slug>.md`, so they sort by date and grep by topic.
-- Triage once: promote the durable observations (`promoted`) or let it go as episode-specific
-  (`dismissed`). Either way move it to `90-closed/` **and** set `status` in the same step.
+- Triage once: each lesson is promoted or dismissed. A retro closes only when every promoted
+  lesson's change has landed on the trunk (the default branch, by direct commit or merge,
+  whichever the repo uses) and the retro names the commit or PR. A lesson promoted into a local
+  task lands when that task exists; the task then carries it. Until then it stays in `10-new/`. Move it to `90-closed/` **and** set `status` in the same
+  step: `promoted` if any lesson was promoted, else `dismissed`.
 - There is no `20-open/`: a retro is captured and triaged, never worked over time. The numbers match
   `.agents/local/tasks/` (10 intake, 90 terminal); `ref-sp-dev-projects-architecture` explains the
   prefix convention.
@@ -83,16 +87,22 @@ One or two sentences on the task and what shaped how it went.
   would settle it. Not "be more careful": "assumed X was gitignored, it wasn't, which cost a
   re-run; fixed by adding it to .gitignore first."
 
-## What I learned
-- Non-obvious facts about the repo, tools, or environment. Mark durable ones
-  **promote →** `<owning skill or instruction>`.
-
-## Improvement hypotheses
-- A candidate better approach, as a hypothesis.
+## Lessons
+1. **CTX:** What happened, anchored to a command, file, or decision. Quote the user's feedback
+   word for word, then give your reading of it: "The user said: "…". I read this as …".
+   **SGG:** The change you suggest, as a hypothesis, naming the owning skill or instruction.
+   **Scope:** session-only, likely general, or unsure, with the reason.
 
 ## Outcome
 - How the task ended (done, partial, abandoned) and why.
 ```
+
+Lessons are numbered and never renumbered, so triage and later commits can cite one as
+`<file>#<n>`. CTX and SGG are separate so triage can accept the facts and still reject the
+suggestion. Scope is the writer's best guess at how far the lesson reaches; triage starts from it.
+When a lesson's scope depends on the repo, end its CTX with the question for the user ("is this
+true for every repo, or only this one?") instead of guessing. Triage adds an outcome line under
+each lesson: `→ promoted: <target> (<commit, PR, or task>)` or `→ dismissed: <reason>`.
 
 Frontmatter:
 
@@ -112,6 +122,7 @@ Frontmatter:
   must persist has to be promoted.
 - An "always X" line in a retro carries a rule's authority without a skill's review, and loses the
   episode that would let someone re-evaluate it. Promote it instead.
+- A lesson without a scope mark makes triage guess; "unsure" with a reason is a valid mark.
 - The same observation in several retros is overdue promotion, not a reason for another retro.
 - A retro isn't the task's closeout: the closeout says what was done; the retro says how it went.
 - If writing it costs more than it will save a future agent, keep it to a few lines or skip it.

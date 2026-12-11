@@ -72,7 +72,7 @@ Project skills live in `.agents/skills/` (`.claude/skills` symlinks there for Cl
 | Questions or proposed edits for the user | `ref-sp-agents-user-communication` |
 | Replies, status reports, PR bodies, tickets, summaries, or commit/PR references | `ref-sp-agents-clear-writing` |
 | READMEs and feature docs | `ref-sp-dev-docs-authoring` |
-| `.agents/local/tasks/`, `.agents/local/retro/` | `ref-sp-agents-local-tasks`, `ref-sp-agents-retro` |
+| `.agents/local/tasks/`, `.agents/local/retro/` | `ref-sp-agents-local-tasks`, `ref-sp-agents-retro`, `tool-sp-triage-retros`, `tool-sp-run-retro` |
 
 For anything else, match the task against the skill descriptions' `Use when:` clauses.
 
@@ -101,7 +101,7 @@ When working on this project:
 3. **Implement**: Follow the owning skill for the area you are touching.
 4. **Validate**: Before committing, run `yarn lint`, `yarn typecheck`, and `yarn test`, plus `yarn validate` when you changed a skill under `.agents/skills/`, and `yarn test:bun` and `yarn check:runtimes` when Bun is installed and you changed runtime code. Confirm the change introduced no new warnings or type issues, filtering output to the changed files so unrelated noise does not hide a real regression. Chain lint and type-check into one command when that saves a round trip.
 5. **Commit**: Keep commits small and focused — one feature or area, a few related files at a time — and commit only after lint and type-check pass.
-6. **Reflect**: Review what happened in the session, identify both corrections and durable lessons, and decide whether any skill or instruction should be updated. For a substantial task, capture a short, descriptive retrospective under `.agents/local/retro/` following `ref-sp-agents-retro` — what went well, what went wrong, and improvement hypotheses — kept descriptive rather than prescriptive. Summarize the result to the user and ask if they want the guidance updated. If yes, promote the durable, general observations into the relevant skill using `ref-sp-agents-skills-authoring`, and after editing suggest a follow-up maintenance pass with `tool-sp-maintain-skills`.
+6. **Reflect**: Review what happened in the session, identify both corrections and durable lessons, and decide whether any skill or instruction should be updated. For a substantial task, run `tool-sp-run-retro`: it writes a descriptive retrospective under `.agents/local/retro/` (format in `ref-sp-agents-retro`) and triages it with `tool-sp-triage-retros`, which asks the user before promoting lessons into skills or instructions. After skill edits, suggest a follow-up maintenance pass with `tool-sp-maintain-skills`.
 
 Run steps 3–5 as a loop, not a phase: for a task with several steps or several review comments, take one item at a time — edit, then lint and type-check, then commit — before starting the next.
 
