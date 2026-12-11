@@ -45,7 +45,8 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
       for that folder and profile: `<command> rc --spawn=same-dir --name '<project>[<account>/<machine>]'`.
       Without `--spawn`, the first run asks for a spawn mode, which a hidden host waits on
       forever. A host reattaches the sessions it ran before, so run the script again once the
-      hosts are up.
+      hosts are up. Each host also opens one fresh, empty session: that is normal, don't
+      resume or rename it.
    2. **Resume the rows still `Live: no` with `Copy: keep`**, using the row's `resume` command
       copied exactly: never retype the session id.
    3. **Convert `Mode: bg` rows**: stop each with `<command> stop <id>`, then resume it as in 2.
@@ -60,12 +61,20 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
      `/run/user/<uid>/gcr/ssh`.
    - Windows, on that machine: `Start-Process pwsh -WindowStyle Hidden -ArgumentList '-Command',"Remove-Item Env:CLAUDE_CONFIG_DIR,Env:CLAUDECODE,Env:CLAUDE_CODE_ENTRYPOINT -ErrorAction SilentlyContinue; Set-Location '<folder>'; <command> ..."`
      (the functions live in `$PROFILE`, so don't pass `-NoProfile`).
-   - Windows over SSH, which ends its child processes: put that `-Command` text in a one-off
-     scheduled task with `-LogonType Interactive`, `-ExecutionTimeLimit 0` (or it stops after
-     three days) and the action `conhost.exe --headless pwsh -NoLogo -EncodedCommand <base64>`,
-     which runs in the desktop session with no window. Start it, check the session runs, then
-     delete the task: the session keeps running. An SSH command line holds about 8 KB, so copy
-     a longer script over with `scp` and run it with `powershell -File`.
+   - Windows over SSH, which ends its child processes: copy `scripts/start-hidden.ps1` over with
+     `scp` and run it with `powershell -NoProfile -ExecutionPolicy Bypass -File`. It runs the
+     command in the desktop session with no window, through a one-off scheduled task that it
+     deletes once the process runs. The SSH shell is usually `cmd`, which mangles inline
+     PowerShell (`$env:` vars, nested quotes): keep each SSH command cmd-safe, use `%TEMP%`
+     instead of `$env:TEMP`, and put anything longer in a script.
+   - Never redirect a resumed session's output: without a console, `--resume` runs
+     non-interactively and exits with "No deferred tool marker found". To see why a session
+     fails to start, add `--debug-file <path>` instead, and read only the lines you need.
+   - Restarting a host that runs (to give it a new environment, such as the SSH agent socket)
+     ends its sessions. Wait until each has ended its turn and been quiet for a minute, restart
+     the host, then resume them: a resume keeps the claude.ai id and title. On Linux, a
+     `systemd-run --user` unit that does this needs `-p KillMode=process` (or stopping the unit
+     kills the screens it started) and `--setenv=PATH="$PATH"`.
 
    Then run the script again. A host showing `0 (none)` sessions is stuck on a prompt
    if it just started, or ready with no session after its first one ended or failed (its screen
