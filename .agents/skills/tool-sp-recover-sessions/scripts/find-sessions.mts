@@ -335,6 +335,16 @@ export const findHosts = (procs: Proc[]): Host[] =>
 const shellQuote = (value: string): string =>
   `'${value.replace(/'/g, `'\\''`)}'`;
 
+// A session started in WSL records /mnt/c/... as its cwd. Once its transcript sits in a
+// Windows project folder (named C--...), --resume only finds it from the Windows path.
+export const resumeCwd = (cwd: string, projectName: string): string => {
+  const wsl = /^\/mnt\/([a-z])(\/.*)?$/i.exec(cwd);
+  if (wsl === null || !/^[A-Za-z]--/.test(projectName)) {
+    return cwd;
+  }
+  return `${wsl[1].toUpperCase()}:${(wsl[2] ?? '/').replace(/\//g, '\\')}`;
+};
+
 const localTime = (ms: number): string =>
   new Date(ms - new Date(ms).getTimezoneOffset() * 60_000)
     .toISOString()
@@ -373,7 +383,10 @@ export const buildRows = (
       const aiTitle = findString(records, 'aiTitle', true);
       const agentName = findString(records, 'agentName', true);
       // The first cwd is where the session started; --resume looks the transcript up from there.
-      const cwd = findString(records, 'cwd', false) || (agent?.cwd ?? '');
+      const cwd = resumeCwd(
+        findString(records, 'cwd', false) || (agent?.cwd ?? ''),
+        project.name,
+      );
       const [properName, nameSource] =
         customTitle !== '' ? [customTitle, 'custom-title' as const]
         : aiTitle !== '' ? [aiTitle, 'ai-title' as const]

@@ -7,6 +7,7 @@ import {
   buildRows,
   findHosts,
   findProfiles,
+  resumeCwd,
   sessionMode,
   type Proc,
 } from './find-sessions.mts';
@@ -79,6 +80,24 @@ describe('buildRows', () => {
     });
     expect(row?.profile).toBe('work');
     expect(row?.resume).toContain('&& claude-work --resume ');
+  });
+});
+
+describe('resumeCwd', () => {
+  test('maps a WSL folder to its Windows path when the transcript is in a Windows project', () => {
+    expect(resumeCwd('/mnt/c/Users/me/proj', 'C--Users-me-proj')).toBe(
+      'C:\\Users\\me\\proj',
+    );
+    expect(resumeCwd('/mnt/d', 'D--')).toBe('D:\\');
+  });
+
+  test('keeps the folder when the transcript is still in a Linux project', () => {
+    expect(resumeCwd('/mnt/c/Users/me/proj', '-mnt-c-Users-me-proj')).toBe(
+      '/mnt/c/Users/me/proj',
+    );
+    expect(resumeCwd('C:\\Users\\me\\proj', 'C--Users-me-proj')).toBe(
+      'C:\\Users\\me\\proj',
+    );
   });
 });
 
