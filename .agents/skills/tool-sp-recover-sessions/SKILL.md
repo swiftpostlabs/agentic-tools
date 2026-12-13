@@ -74,8 +74,13 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
    once in that folder and accepts the prompt, or, only when the user says they trust that
    folder, you set `projects["<folder, with forward slashes>"].hasTrustDialogAccepted` to `true`
    in that profile's `.claude.json`. Back the file up first, change only that key, and never
-   print the file: it holds account details. If `resume` is empty, ask the user which folder the
-   session ran in.
+   print the file: it holds account details. A trusted folder can still stop a hidden session at
+   "Allow external CLAUDE.md file imports?" when a CLAUDE.md imports a file outside the folder
+   (such as a global `@~/.config/agents/AGENTS.md`). The sign: the process stays alive at near-zero
+   CPU and never writes its `sessions/<pid>.json`. Stop it, set
+   `hasClaudeMdExternalIncludesApproved` and `hasClaudeMdExternalIncludesWarningShown` to `true`
+   for that folder in the same way and on the same say-so, then start it again. If `resume` is
+   empty, ask the user which folder the session ran in.
 5. Rename on claude.ai with the `set_session_title` tool, if you have it, passing the row's
    **claude.ai id**. Without the tool, or when the id is `—`, list the rename for the user.
 6. Pick each session's group from the user's screenshot of their groups. `State: done` means
