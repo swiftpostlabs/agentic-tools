@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import {
   buildRows,
+  isHidden,
   findHosts,
   findProfiles,
   resumeCwd,
@@ -98,6 +99,37 @@ describe('resumeCwd', () => {
     expect(resumeCwd('C:\\Users\\me\\proj', 'C--Users-me-proj')).toBe(
       'C:\\Users\\me\\proj',
     );
+  });
+});
+
+describe('isHidden', () => {
+  test('hides only dead, unnamed sessions that were never prompted', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'find-sessions-'));
+    created.push(root);
+    const cwd = { cwd: '/home/me/my-project' };
+    writeTranscript(root, 'dddddddd-empty', [cwd], 1_000);
+    writeTranscript(
+      root,
+      'eeeeeeee-used',
+      [cwd, { type: 'user', message: { content: 'fix the build' } }],
+      1_000,
+    );
+    writeTranscript(
+      root,
+      'ffffffff-tools',
+      [cwd, { type: 'user', message: { content: [{ type: 'tool_result' }] } }],
+      1_000,
+    );
+    const rows = buildRows(root, 1, []);
+    const hidden = (id: string): boolean | undefined => {
+      const row = rows.find((r) => r.sessionId === id);
+      return row === undefined ? undefined : isHidden(row, false);
+    };
+    expect(hidden('dddddddd-empty')).toBe(true);
+    expect(hidden('eeeeeeee-used')).toBe(false);
+    expect(hidden('ffffffff-tools')).toBe(true);
+    const empty = rows.find((r) => r.sessionId === 'dddddddd-empty');
+    expect(empty && isHidden(empty, true)).toBe(false);
   });
 });
 
