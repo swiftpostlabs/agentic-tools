@@ -1,6 +1,6 @@
 ---
-name: tool-sp-run-retro
-description: "Run a full retro at the end of a task: write this session's retro, then triage it here or in a subagent, and report what changed. Use when finishing a substantial task, or when the user asks for a retro."
+name: tool-sp-learn-from-experience
+description: "Learn from a finished task in one pass: write this session's retro, then triage it here or in a subagent, and report what changed. Use when finishing a substantial task, or when the user asks for a retro or to learn from the session."
 argument-hint: "Optional: 'here' or 'subagent' for where triage runs"
 license: "MIT"
 metadata:
@@ -11,7 +11,7 @@ metadata:
   shareable-skills.requires: "ref-sp-agents-retro, tool-sp-triage-retros"
 ---
 
-# Run Retro
+# Learn From Experience
 
 Writes a retro for the current session with `ref-sp-agents-retro`, then triages it with
 `tool-sp-triage-retros`, so a lesson goes from noticed to landed in one pass.
