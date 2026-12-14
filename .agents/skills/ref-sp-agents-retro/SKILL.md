@@ -17,7 +17,7 @@ each problem was solved or worked around, what was learned about the repo or too
 for next time. It lives in `.agents/local/retro/`, which is gitignored like `.agents/local/tasks/` (active work,
 `ref-sp-agents-local-tasks`) and `.agents/local/playground/` (scratch). That workspace set is the default
 unless the repo documents a different convention. Sorting lessons into rules is `tool-sp-triage-retros`; writing and triaging in one go is
-`tool-sp-run-retro`. Turning a lesson into a skill is `ref-sp-agents-skills-authoring`. The
+`tool-sp-learn-from-experience`. Turning a lesson into a skill is `ref-sp-agents-skills-authoring`. The
 user's cross-session agent memory is a separate thing: don't write retros there.
 
 ## Descriptive, not prescriptive
