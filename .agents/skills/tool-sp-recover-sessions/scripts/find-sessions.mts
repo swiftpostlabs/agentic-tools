@@ -17,7 +17,9 @@
  *
  *     node find-sessions.mts [--days N] [--all] [--json] [--profile NAME | --projects DIR] [--agents-json FILE]
  *
- * Unnamed transcripts with no live process (subagents, one-off runs) are hidden unless --all.
+ * Unnamed transcripts with no live process and no prompt (the empty session each Remote Control
+ * host opens) are hidden unless --all. A session named only on claude.ai has no name here, so
+ * one with a prompt is listed.
  *
  * Exit status: 0 on success, 2 on a usage or environment error, including when
  * `claude agents` can't be read for a profile, since every session would then look dead.
@@ -63,6 +65,8 @@ type Row = {
   remoteId: string;
   copy: 'keep' | 'older-copy';
   resume: string;
+  /** Whether anyone ever sent it a prompt; an empty session has none. */
+  prompted: boolean;
 };
 
 type Records = Record<string, unknown>[];
@@ -88,7 +92,7 @@ export type Host = {
 const usage = `Usage: node find-sessions.mts [--days N] [--all] [--json] [--profile NAME | --projects DIR] [--agents-json FILE]
 
   --days N            Only transcripts modified in the last N days (default 3).
-  --all               Also list unnamed transcripts with no live process.
+  --all               Also list unnamed transcripts with no live process and no prompt.
   --json              Print rows as JSON instead of a table.
   --profile NAME      Only this profile (\`default\` is ~/.claude). Default: every profile.
   --projects DIR      Only this transcript root; its parent folder is the profile.
@@ -128,6 +132,29 @@ const lastAssistantText = (records: Records): string => {
   }
   return '';
 };
+
+/** True when a user record holds typed text, not only tool results. */
+const hasPrompt = (records: Records): boolean =>
+  records.some((record) => {
+    if (record.type !== 'user') {
+      return false;
+    }
+    const content = (record.message as { content?: unknown } | undefined)
+      ?.content;
+    if (typeof content === 'string') {
+      return content.trim() !== '';
+    }
+    return (
+      Array.isArray(content) &&
+      content.some(
+        (block) => (block as { type?: unknown } | null)?.type === 'text',
+      )
+    );
+  });
+
+/** Rows left out of the table unless --all: dead, unnamed, and never prompted. */
+export const isHidden = (row: Row, all: boolean): boolean =>
+  !all && !row.live && row.nameSource === 'none' && !row.prompted;
 
 const readTranscript = (file: string): Records => {
   const records: Records = [];
@@ -403,6 +430,7 @@ export const buildRows = (
             `cd ${shellQuote(cwd)} && ${profile.command} --resume ${shellQuote(sessionId)} --remote-control` +
             (properName !== '' ? ` ${shellQuote(properName)}` : '')
           ),
+        prompted: hasPrompt(records),
       });
     }
   }
@@ -544,7 +572,7 @@ const main = (argv: string[]): number => {
       path.join(path.dirname(projectsDir), 'sessions'),
     );
     for (const row of buildRows(projectsDir, days, agents, profile)) {
-      if (!values.all && !row.live && row.nameSource === 'none') {
+      if (isHidden(row, values.all)) {
         continue;
       }
       if (row.live) {
