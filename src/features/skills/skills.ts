@@ -596,6 +596,9 @@ export const runSkillsSync = (
     const renamesBySource = new Map<number, Map<string, string>>();
     const sourceUrls: string[] = [];
     const linkedNames = new Set<string>();
+    // Where each skill to link came from, and whether its source lists it or only needs it.
+    const linkedBy = new Map<string, { slot: number; direct: boolean }>();
+    const sourceManifests: ManifestMap[] = [];
     const keptExports = new Set<string>();
     const gitMessages: string[] = [];
     const unexportedSources: string[] = [];
@@ -654,6 +657,7 @@ export const runSkillsSync = (
           sourceRoot = prepared.root;
         }
         const manifests = discoverSkillManifests(sourceRoot);
+        sourceManifests.push(manifests);
         const aliases = loadSkillAliases(sourceRoot);
         const requested = deduplicate(configured.skills);
 
@@ -692,18 +696,35 @@ export const runSkillsSync = (
           sourceUrls.push(configured.url);
         }
 
+        const directNames = new Set(
+          shippable.map(
+            (name) => lookupManifest(name, manifests, aliases)?.name ?? name,
+          ),
+        );
         for (const manifest of resolveSelectedSkills(
           manifests,
           shippable,
           aliases,
         )) {
-          if (linkedNames.has(manifest.name)) {
+          const direct = directNames.has(manifest.name);
+          const previous = linkedBy.get(manifest.name);
+          if (previous === undefined) {
+            linkedBy.set(manifest.name, {
+              slot: manifestsToLink.length,
+              direct,
+            });
+            manifestsToLink.push(manifest);
+            linkedNames.add(manifest.name);
+          } else if (previous.direct && direct) {
             throw new ToolError(
               `Skill '${manifest.name}' is configured more than once across sync sources.`,
             );
+          } else if (direct) {
+            // A source that lists the skill wins over one that only needs it.
+            manifestsToLink[previous.slot] = manifest;
+            previous.direct = true;
           }
-          manifestsToLink.push(manifest);
-          linkedNames.add(manifest.name);
+          // Otherwise it is only a dependency here, and another source already provides it.
         }
       });
       gitMessages.forEach(context.output.info);
@@ -737,6 +758,35 @@ export const runSkillsSync = (
         throw new ToolError(
           `${lockPath} names sources the config no longer has. Run skills sync without --locked to update it, and commit it.`,
         );
+      }
+
+      // A skill only needed as a dependency comes from the source the existing link already
+      // points to, if a configured source has that copy; otherwise from the first one that has it.
+      for (const { slot, direct } of linkedBy.values()) {
+        const current = manifestsToLink[slot] as SkillManifest;
+        if (direct) {
+          continue;
+        }
+        const candidates = sourceManifests
+          .map((sourceSkills) => sourceSkills.get(current.name))
+          .filter(
+            (candidate): candidate is SkillManifest =>
+              candidate !== undefined &&
+              candidate.visibility !== undefined &&
+              exportableVisibility.has(candidate.visibility) &&
+              candidate.requires.every((name) => linkedNames.has(name)),
+          );
+        const destination = path.join(destinationDir, current.name);
+        const existingTarget =
+          isDirectoryLink(destination) ?
+            resolveLinkTarget(destination)
+          : undefined;
+        manifestsToLink[slot] =
+          candidates.find(
+            (candidate) => resolveLoose(candidate.directory) === existingTarget,
+          ) ??
+          candidates[0] ??
+          current;
       }
 
       // Refuse a conflicting link before the first write, so a failed sync changes nothing.

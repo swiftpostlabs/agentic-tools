@@ -620,6 +620,52 @@ describe('skills sync', () => {
     );
   });
 
+  const syncOptions = {
+    destination: undefined,
+    useGlobal: false,
+    config: undefined,
+    dryRun: false,
+    force: false,
+  };
+  const linkOf = (consumer: string, name: string) =>
+    fs.realpathSync(path.join(consumer, '.agents', 'skills', name));
+
+  test('takes a dependency from the source that lists it, whatever the order', () => {
+    const vendoring = sourceRepo();
+    const owner = sourceRepo();
+    const consumer = consumerWith([
+      { from: vendoring.root, skills: ['ref-feature'] },
+      { from: owner.root, skills: ['ref-base'] },
+    ]);
+    runSkillsSync(context(consumer).context, syncOptions);
+    expect(linkOf(consumer, 'ref-base')).toBe(
+      fs.realpathSync(path.join(owner.skills, 'ref-base')),
+    );
+    expect(linkOf(consumer, 'ref-feature')).toBe(
+      fs.realpathSync(path.join(vendoring.skills, 'ref-feature')),
+    );
+  });
+
+  test('keeps a dependency linked to another configured source instead of failing', () => {
+    const owner = sourceRepo();
+    const vendoring = sourceRepo();
+    const consumer = consumerWith([
+      { from: vendoring.root, skills: ['ref-feature'] },
+      { from: owner.root, skills: ['ref-org'] },
+    ]);
+    const skillsDir = path.join(consumer, '.agents', 'skills');
+    fs.mkdirSync(skillsDir, { recursive: true });
+    fs.symlinkSync(
+      path.join(owner.skills, 'ref-base'),
+      path.join(skillsDir, 'ref-base'),
+      'junction',
+    );
+    runSkillsSync(context(consumer).context, syncOptions);
+    expect(linkOf(consumer, 'ref-base')).toBe(
+      fs.realpathSync(path.join(owner.skills, 'ref-base')),
+    );
+  });
+
   test('rejects malformed source entries with the source named', () => {
     const consumer = consumerWith([{ from: 'x', skills: [] }]);
     const { context: ctx } = context(consumer);

@@ -30,7 +30,8 @@ is `~/.agents/skills`.
   `<destination>/.agents/config.json` (its `skills` section), falling back to
   `.agents/skills.json`; `--global` requires `--config`. It reports missing names per source before
   changing anything, removes dead links in the destination first, and rejects a skill name declared
-  by two sources. Git sources are pinned and exported first (below). `--locked` fails instead of
+  by two sources. A skill only pulled in through `requires` comes from the source that declares it,
+  else from the configured source the existing link points to, else from the first source that has it. Git sources are pinned and exported first (below). `--locked` fails instead of
   changing the lock, for CI.
 - **`update [sources...]`**: fetches git sources again (all, or those named by their `from`),
   pins each ref to its current commit, and relinks, as `sync` does.
