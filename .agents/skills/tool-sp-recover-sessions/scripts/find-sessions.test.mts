@@ -142,7 +142,12 @@ describe('findProfiles', () => {
       recursive: true,
     });
     fs.mkdirSync(path.join(home, '.claude-unused'));
-    fs.symlinkSync(path.join(home, '.claude'), path.join(home, '.claude-alt'));
+    // A junction needs no admin rights on Windows; elsewhere the type is ignored.
+    fs.symlinkSync(
+      path.join(home, '.claude'),
+      path.join(home, '.claude-alt'),
+      'junction',
+    );
     fs.writeFileSync(path.join(home, '.claude.json'), '{}');
     expect(findProfiles(home)).toEqual([
       {
