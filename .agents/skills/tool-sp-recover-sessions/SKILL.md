@@ -1,6 +1,6 @@
 ---
 name: tool-sp-recover-sessions
-description: "Recover Claude Code sessions after a reboot, across every profile (account) and WSL: restore their names, resume lost ones with Remote Control in the main folder, and say which sidebar group each goes in. Use when sessions vanished, came back renamed or duplicated, or a screenshot of session names needs matching."
+description: "Recover Claude Code sessions after a reboot, across every profile (account) and WSL: restore their names, resume lost ones with Remote Control in the main folder, and say which sidebar group each goes in. Use when sessions vanished, came back renamed or duplicated, a profile needs to sign in again, or a screenshot of session names needs matching."
 argument-hint: "Optional: a screenshot of the session names or sidebar groups"
 license: MIT
 metadata:
@@ -89,7 +89,9 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
    CPU and never writes its `sessions/<pid>.json`. Stop it, set
    `hasClaudeMdExternalIncludesApproved` and `hasClaudeMdExternalIncludesWarningShown` to `true`
    for that folder in the same way and on the same say-so, then start it again. If `resume` is
-   empty, ask the user which folder the session ran in.
+   empty, ask the user which folder the session ran in. If a profile needs to sign in again
+   ("needs to sign in again" on claude.ai, or a session or host that exits asking for `/login`),
+   read `./references/sign-in.md` before going on.
 5. Rename on claude.ai with the `set_session_title` tool, if you have it, passing the row's
    **claude.ai id**. Without the tool, or when the id is `—`, list the rename for the user.
 6. Pick each session's group from the user's screenshot of their groups. `State: done` means
