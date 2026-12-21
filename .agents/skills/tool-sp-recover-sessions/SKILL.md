@@ -113,10 +113,13 @@ renames and group moves. Ask before resuming, renaming, copying, or archiving an
   `claude agents` has no way to remove the stale entry. Stop it with `claude stop <id>` first:
   the resume then continues in place, under the same id and claude.ai session (seen
   2026-12-02). Stop any copy the same way.
-- Resuming a dead session usually creates a new claude.ai session and leaves the old one
-  "disconnected" (a stopped `bg` session is the exception, above). Archive the
-  old one, in the app, only once the new one is `connected`. Two entries with one name usually
-  means the user is looking at the dead one.
+- Whether a resume keeps the claude.ai session shows in the transcript. With a
+  `{"type":"bridge-session","bridgeSessionId":"cse_<X>"}` record, the resume reattaches to
+  `session_<X>`: same link, title and group, nothing to archive. Without one, it opens a new
+  claude.ai session and leaves the old one "disconnected"; archive the old one, in the app, only
+  once the new one is `connected`. Two entries with one name usually means the user is looking at
+  the dead one. Seen in five resumes in December 2026; why some transcripts lack the record is
+  unknown. A stopped `bg` session also continues in place (above).
 - Names ending in "(recoer)", "(rcoer)", or similar are separate continuations, not duplicates.
 - Groups live only in the Claude Desktop app, and a resumed session starts outside them. Don't
   look for them in `~/.config/Claude`: that folder holds sign-in state.
