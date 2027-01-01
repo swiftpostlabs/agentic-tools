@@ -22,7 +22,8 @@ there and the user completes it in their own browser. Start only when the user a
    `Login successful.` in the log.
 4. Clean up: append one more newline so `tail` exits, stop it if it hangs, and delete
    `code.txt`. Then check with `claude auth status` (same environment), printing only
-   `loggedIn`, the auth method and the organisation: the output also holds the account's email.
+   `loggedIn`, `authMethod` and `subscriptionType`. The rest holds the account's email, and so can
+   `orgName`: a personal account's organisation is named after its email.
 5. Running sessions and hosts of that profile pick up the new sign-in. Tell the user to press
    "Try again" on the claude.ai notice, and restart any session that still asks.
 
